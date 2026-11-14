@@ -22,7 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
-import java.io.FileNotFoundException
+
 
 /** This class interacts with the JNI binding and provides a Kotlin API to infer a GGUF LLM model */
 class SmolLM {
@@ -143,6 +143,11 @@ class SmolLM {
      *   improve loading times and reduce memory usage. (Default: true)
      * @property useMlock Whether to lock the model in memory. This can prevent the model from being
      *   swapped out to disk, potentially improving performance. (Default: false)
+     * @property nGpuLayers Number of model layers to offload to the GPU (e.g. Vulkan). Use `0` for
+     *   no model layers on GPU, or a negative value such as `-1` to offload all layers.
+     *   (Default: 0)
+     * @property enableCpuInference Whether to force CPU-only inference without offloading
+     *   operations or KV cache to the GPU. (Default: true)
      */
     data class InferenceParams(
         val minP: Float = 0.1f,
@@ -153,6 +158,8 @@ class SmolLM {
         val numThreads: Int = 4,
         val useMmap: Boolean = true,
         val useMlock: Boolean = false,
+        val nGpuLayers: Int = 0,
+        val enableCpuInference: Boolean = true,
     )
 
     /**
@@ -186,6 +193,8 @@ class SmolLM {
                     params.numThreads,
                     params.useMmap,
                     params.useMlock,
+                    params.nGpuLayers,
+                    params.enableCpuInference,
                 )
         }
 
@@ -341,6 +350,8 @@ class SmolLM {
         nThreads: Int,
         useMmap: Boolean,
         useMlock: Boolean,
+        nGpuLayers: Int,
+        enableCpuInference: Boolean,
     ): Long
 
     private external fun addChatMessage(modelPtr: Long, message: String, role: String)

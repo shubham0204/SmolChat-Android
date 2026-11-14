@@ -16,6 +16,8 @@ const val KEY_GLOBAL_CONTEXT_SIZE = "global_chat_context_size"
 const val KEY_GLOBAL_N_THREADS = "global_chat_n_threads"
 const val KEY_GLOBAL_USE_MMAP = "global_chat_use_mmap"
 const val KEY_GLOBAL_USE_MLOCK = "global_chat_use_mlock"
+const val KEY_GLOBAL_N_GPU_LAYERS = "global_chat_n_gpu_layers"
+const val KEY_GLOBAL_ENABLE_CPU_INFERENCE = "global_chat_enable_cpu_inference"
 const val KEY_HAS_SEEN_ONBOARDING = "has_seen_onboarding"
 
 const val DEFAULT_GLOBAL_SYSTEM_PROMPT = "You are a helpful assistant."
@@ -25,6 +27,8 @@ const val DEFAULT_GLOBAL_CONTEXT_SIZE = 2048
 const val DEFAULT_GLOBAL_N_THREADS = 4
 const val DEFAULT_GLOBAL_USE_MMAP = true
 const val DEFAULT_GLOBAL_USE_MLOCK = false
+const val DEFAULT_GLOBAL_N_GPU_LAYERS = 0
+const val DEFAULT_GLOBAL_ENABLE_CPU_INFERENCE = true
 
 @Serializable
 data class GlobalChatSettings(
@@ -35,6 +39,8 @@ data class GlobalChatSettings(
     val nThreads: Int = DEFAULT_GLOBAL_N_THREADS,
     val useMmap: Boolean = DEFAULT_GLOBAL_USE_MMAP,
     val useMlock: Boolean = DEFAULT_GLOBAL_USE_MLOCK,
+    val nGpuLayers: Int = DEFAULT_GLOBAL_N_GPU_LAYERS,
+    val enableCpuInference: Boolean = DEFAULT_GLOBAL_ENABLE_CPU_INFERENCE,
 )
 
 @Single
@@ -84,6 +90,9 @@ class SharedPrefStore(context: Context) {
             nThreads = get(KEY_GLOBAL_N_THREADS, DEFAULT_GLOBAL_N_THREADS),
             useMmap = get(KEY_GLOBAL_USE_MMAP, DEFAULT_GLOBAL_USE_MMAP),
             useMlock = get(KEY_GLOBAL_USE_MLOCK, DEFAULT_GLOBAL_USE_MLOCK),
+            nGpuLayers = get(KEY_GLOBAL_N_GPU_LAYERS, DEFAULT_GLOBAL_N_GPU_LAYERS),
+            enableCpuInference =
+                get(KEY_GLOBAL_ENABLE_CPU_INFERENCE, DEFAULT_GLOBAL_ENABLE_CPU_INFERENCE),
         )
 
     fun saveGlobalChatSettings(settings: GlobalChatSettings) {
@@ -94,6 +103,8 @@ class SharedPrefStore(context: Context) {
         put(KEY_GLOBAL_N_THREADS, settings.nThreads)
         put(KEY_GLOBAL_USE_MMAP, settings.useMmap)
         put(KEY_GLOBAL_USE_MLOCK, settings.useMlock)
+        put(KEY_GLOBAL_N_GPU_LAYERS, settings.nGpuLayers)
+        put(KEY_GLOBAL_ENABLE_CPU_INFERENCE, settings.enableCpuInference)
     }
 
     fun setupChangeListener(key: String, onChange: (String, String) -> Unit) {

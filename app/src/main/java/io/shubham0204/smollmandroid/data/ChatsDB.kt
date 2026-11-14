@@ -65,10 +65,8 @@ data class Chat(
      * [dateUsed] is updated every time the chat is used in the app. [dateCreated] is set when the
      * chat is created for the first time.
      */
-    @Serializable(with = DateSerializer::class)
-    var dateCreated: Date = Date(),
-    @Serializable(with = DateSerializer::class)
-    var dateUsed: Date = Date(),
+    @Serializable(with = DateSerializer::class) var dateCreated: Date = Date(),
+    @Serializable(with = DateSerializer::class) var dateUsed: Date = Date(),
     /**
      * The ID of the [LLMModel] currently being used for this chat. A model with this ID is loaded
      * when the user selects this chat.
@@ -80,6 +78,8 @@ data class Chat(
     var nThreads: Int = 4,
     var useMmap: Boolean = true,
     var useMlock: Boolean = false,
+    var nGpuLayers: Int = 0,
+    var enableCpuInference: Boolean = true,
     /**
      * The maximum number of tokens that can be used as context to the model This is editable by
      * users in the EditChatSettingsScreen.kt. Its initial value is taken from the GGUF model
@@ -103,9 +103,7 @@ data class Chat(
      * any folder.
      */
     var folderId: Long = -1L,
-
-    @Ignore
-    var llmModel: LLMModel? = null
+    @Ignore var llmModel: LLMModel? = null,
 )
 
 @Dao
