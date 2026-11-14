@@ -46,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,6 +88,8 @@ data class EditableChatSettings(
     val chatTemplate: String,
     val useMmap: Boolean,
     val useMlock: Boolean,
+    val nGpuLayers: Int,
+    val enableCpuInference: Boolean,
     val isTask: Boolean,
 ) {
     companion object {
@@ -101,6 +104,8 @@ data class EditableChatSettings(
                 chatTemplate = chat.chatTemplate,
                 useMmap = chat.useMmap,
                 useMlock = chat.useMlock,
+                nGpuLayers = chat.nGpuLayers,
+                enableCpuInference = chat.enableCpuInference,
                 isTask = chat.isTask,
             )
         }
@@ -116,6 +121,8 @@ data class EditableChatSettings(
         existingChat.chatTemplate = chatTemplate
         existingChat.useMmap = useMmap
         existingChat.useMlock = useMlock
+        existingChat.nGpuLayers = nGpuLayers
+        existingChat.enableCpuInference = enableCpuInference
         return existingChat
     }
 }
@@ -156,6 +163,8 @@ fun EditChatSettingsScreen(
     var chatTemplate by remember { mutableStateOf(settings.chatTemplate) }
     var useMmap by remember { mutableStateOf(settings.useMmap) }
     var useMlock by remember { mutableStateOf(settings.useMlock) }
+    var nGpuLayers by remember { mutableIntStateOf(settings.nGpuLayers) }
+    var enableCpuInference by remember { mutableStateOf(settings.enableCpuInference) }
 
     var showSystemPromptsDialog by remember { mutableStateOf(false) }
     var showAddSystemPromptDialog by remember { mutableStateOf(false) }
@@ -187,6 +196,8 @@ fun EditChatSettingsScreen(
                                         nThreads = nThreads,
                                         useMmap = useMmap,
                                         useMlock = useMlock,
+                                        nGpuLayers = nGpuLayers,
+                                        enableCpuInference = enableCpuInference,
                                     )
                                 if (settings != updatedChat) {
                                     onUpdateChat(updatedChat)
@@ -194,20 +205,20 @@ fun EditChatSettingsScreen(
                                     Toast.makeText(
                                         context,
                                         context.getString(
-                                            R.string.edit_chat_new_settings_applied
+                                            R.string.edit_chat_new_settings_applied,
                                         ),
                                         Toast.LENGTH_LONG,
                                     )
                                         .show()
                                 }
                                 onBackClicked()
-                            }
+                            },
                         ) {
                             Icon(FeatherIcons.Check, contentDescription = "Save settings")
                         }
                     },
                 )
-            }
+            },
         ) { paddingValues ->
             Column(
                 modifier =
@@ -216,7 +227,7 @@ fun EditChatSettingsScreen(
                         .fillMaxSize()
                         .padding(horizontal = 16.dp)
                         .padding(paddingValues)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState()),
             ) {
                 TextField(
                     modifier = Modifier.fillMaxWidth(),
@@ -236,7 +247,7 @@ fun EditChatSettingsScreen(
                     label = { Text(stringResource(R.string.chat_settings_label_sys_prompt)) },
                     keyboardOptions =
                         KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences
+                            capitalization = KeyboardCapitalization.Sentences,
                         ),
                     maxLines = 5,
                     trailingIcon = {
@@ -244,7 +255,7 @@ fun EditChatSettingsScreen(
                             IconButton(onClick = { showSystemPromptsDialog = true }) {
                                 Icon(
                                     FeatherIcons.Search,
-                                    contentDescription = "Choose System Prompt"
+                                    contentDescription = "Choose System Prompt",
                                 )
                             }
                             IconButton(onClick = { showAddSystemPromptDialog = true }) {
@@ -263,7 +274,7 @@ fun EditChatSettingsScreen(
                     label = { Text("Chat template") },
                     keyboardOptions =
                         KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences
+                            capitalization = KeyboardCapitalization.Sentences,
                         ),
                     maxLines = 5,
                 )
@@ -386,6 +397,15 @@ fun EditChatSettingsScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
+                GpuLayersSetting(
+                    enableCpuInference = enableCpuInference,
+                    onEnableCpuInferenceChange = { enableCpuInference = it },
+                    nGpuLayers = nGpuLayers,
+                    onNGpuLayersChange = { nGpuLayers = it },
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Checkbox(checked = useMmap, onCheckedChange = { useMmap = it })
                     Column {
@@ -421,6 +441,8 @@ fun EditChatSettingsScreen(
                         nThreads = globalSettings.nThreads
                         useMmap = globalSettings.useMmap
                         useMlock = globalSettings.useMlock
+                        nGpuLayers = globalSettings.nGpuLayers
+                        enableCpuInference = globalSettings.enableCpuInference
                         takeContextSizeFromModel = false
                         Toast.makeText(
                             context,
@@ -476,6 +498,8 @@ fun GlobalChatSettingsScreen(
     var nThreads by remember { mutableIntStateOf(settings.nThreads) }
     var useMmap by remember { mutableStateOf(settings.useMmap) }
     var useMlock by remember { mutableStateOf(settings.useMlock) }
+    var nGpuLayers by remember { mutableIntStateOf(settings.nGpuLayers) }
+    var enableCpuInference by remember { mutableStateOf(settings.enableCpuInference) }
 
     var showSystemPromptsDialog by remember { mutableStateOf(false) }
     var showAddSystemPromptDialog by remember { mutableStateOf(false) }
@@ -507,6 +531,8 @@ fun GlobalChatSettingsScreen(
                                         nThreads = nThreads,
                                         useMmap = useMmap,
                                         useMlock = useMlock,
+                                        nGpuLayers = nGpuLayers,
+                                        enableCpuInference = enableCpuInference,
                                     )
                                 if (settings != updatedSettings) {
                                     onUpdateGlobalSettings(updatedSettings)
@@ -518,13 +544,13 @@ fun GlobalChatSettingsScreen(
                                         .show()
                                 }
                                 onBackClicked()
-                            }
+                            },
                         ) {
                             Icon(FeatherIcons.Check, contentDescription = "Save global settings")
                         }
                     },
                 )
-            }
+            },
         ) { paddingValues ->
             Column(
                 modifier =
@@ -533,7 +559,7 @@ fun GlobalChatSettingsScreen(
                         .fillMaxSize()
                         .padding(horizontal = 16.dp)
                         .padding(paddingValues)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState()),
             ) {
                 Text(
                     text = stringResource(R.string.global_chat_settings_desc),
@@ -549,7 +575,7 @@ fun GlobalChatSettingsScreen(
                     label = { Text(stringResource(R.string.chat_settings_label_sys_prompt)) },
                     keyboardOptions =
                         KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences
+                            capitalization = KeyboardCapitalization.Sentences,
                         ),
                     maxLines = 5,
                     trailingIcon = {
@@ -557,7 +583,7 @@ fun GlobalChatSettingsScreen(
                             IconButton(onClick = { showSystemPromptsDialog = true }) {
                                 Icon(
                                     FeatherIcons.Search,
-                                    contentDescription = "Choose System Prompt"
+                                    contentDescription = "Choose System Prompt",
                                 )
                             }
                             IconButton(onClick = { showAddSystemPromptDialog = true }) {
@@ -656,6 +682,15 @@ fun GlobalChatSettingsScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
+                GpuLayersSetting(
+                    enableCpuInference = enableCpuInference,
+                    onEnableCpuInferenceChange = { enableCpuInference = it },
+                    nGpuLayers = nGpuLayers,
+                    onNGpuLayersChange = { nGpuLayers = it },
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Checkbox(checked = useMmap, onCheckedChange = { useMmap = it })
                     Column {
@@ -735,7 +770,7 @@ private fun AddSystemPromptDialog(
                         onAddSystemPrompt(promptName, systemPrompt)
                         onDismissRequest()
                     }
-                }
+                },
             ) {
                 Text("Save")
             }
@@ -771,7 +806,7 @@ private fun SystemPromptsDialog(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .clickable { onPromptSelected(prompt.body) }
+                                    .clickable { onPromptSelected(prompt.body) },
                         )
                     }
                 }
@@ -779,4 +814,71 @@ private fun SystemPromptsDialog(
         },
         confirmButton = { TextButton(onClick = onDismissRequest) { Text("Close") } },
     )
+}
+
+@Composable
+private fun GpuLayersSetting(
+    enableCpuInference: Boolean,
+    onEnableCpuInferenceChange: (Boolean) -> Unit,
+    nGpuLayers: Int,
+    onNGpuLayersChange: (Int) -> Unit,
+) {
+    var text by remember { mutableStateOf(nGpuLayers.toString()) }
+
+    LaunchedEffect(nGpuLayers) {
+        if (text.toIntOrNull() != nGpuLayers) {
+            text = nGpuLayers.toString()
+        }
+    }
+
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Checkbox(
+            checked = enableCpuInference,
+            onCheckedChange = onEnableCpuInferenceChange,
+        )
+        Column {
+            Text(
+                text = stringResource(R.string.chat_settings_label_enable_cpu_inference),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.chat_settings_desc_enable_cpu_inference),
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+    }
+
+    if (!enableCpuInference) {
+        Spacer(modifier = Modifier.height(16.dp))
+        val parsed = text.toIntOrNull()
+        val isError = text.isNotEmpty() && (parsed == null || parsed < -1)
+        Text(
+            text = stringResource(R.string.chat_settings_label_n_gpu_layers),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = stringResource(R.string.chat_settings_desc_n_gpu_layers),
+            style = MaterialTheme.typography.labelSmall,
+        )
+        TextField(
+            modifier = Modifier.fillMaxWidth(),
+            value = text,
+            onValueChange = { input ->
+                text = input
+                val value = input.toIntOrNull()
+                if (value != null && value >= -1) {
+                    onNGpuLayersChange(value)
+                }
+            },
+            isError = isError,
+            label = {
+                if (isError) {
+                    Text(stringResource(R.string.chat_settings_err_n_gpu_layers))
+                } else {
+                    Text(stringResource(R.string.chat_settings_hint_n_gpu_layers))
+                }
+            },
+            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+        )
+    }
 }

@@ -10,7 +10,8 @@
 
 void
 LLMInference::loadModel(const char *model_path, float minP, float temperature, bool storeChats, long contextSize,
-                        const char *chatTemplate, int nThreads, bool useMmap, bool useMlock) {
+                        const char* chatTemplate, int nThreads, bool useMmap, bool useMlock, int nGpuLayers,
+                        bool enableCpuInference) {
     LOGi("loading model with"
          "\n\tmodel_path = %s"
          "\n\tminP = %f"
@@ -20,14 +21,27 @@ LLMInference::loadModel(const char *model_path, float minP, float temperature, b
          "\n\tchatTemplate = %s"
          "\n\tnThreads = %d"
          "\n\tuseMmap = %d"
-         "\n\tuseMlock = %d",
-         model_path, minP, temperature, storeChats, contextSize, chatTemplate, nThreads, useMmap, useMlock);
+         "\n\tuseMlock = %d"
+         "\n\tnGpuLayers = %d"
+         "\n\tenableCpuInference = %d",
+         model_path, minP, temperature, storeChats, contextSize, chatTemplate, nThreads, useMmap, useMlock, nGpuLayers,
+         enableCpuInference);
 
     // load dynamic backends
     ggml_backend_load_all();
 
     // create an instance of llama_model
     llama_model_params model_params = llama_model_default_params();
+    ggml_backend_dev_t cpuOnlyDevices[] = {
+        ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU),
+        nullptr,
+    };
+    if (enableCpuInference) {
+        model_params.n_gpu_layers = 0;
+        model_params.devices      = cpuOnlyDevices;
+    } else {
+        model_params.n_gpu_layers = nGpuLayers;
+    }
     if (useMmap && useMlock) {
         model_params.load_mode = LLAMA_LOAD_MODE_MMAP_MLOCK;
     } else if (useMmap) {
@@ -49,6 +63,10 @@ LLMInference::loadModel(const char *model_path, float minP, float temperature, b
     ctx_params.n_batch = contextSize;
     ctx_params.n_threads = nThreads;
     ctx_params.no_perf = true; // disable performance metrics
+    if (enableCpuInference) {
+        ctx_params.op_offload  = false;
+        ctx_params.offload_kqv = false;
+    }
     _ctx = llama_init_from_model(_model, ctx_params);
     if (!_ctx) {
         LOGe("llama_new_context_with_model() returned null)");

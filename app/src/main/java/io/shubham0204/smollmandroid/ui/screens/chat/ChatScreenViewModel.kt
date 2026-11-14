@@ -183,7 +183,7 @@ class ChatScreenViewModel(
     val audioTranscriptionService: AudioTranscriptionService,
     val mdRenderer: MDRenderer,
     val sharedPrefStore: SharedPrefStore,
-    val systemPromptsStore: SystemPromptsStore
+    val systemPromptsStore: SystemPromptsStore,
 ) : ViewModel() {
     enum class ModelLoadingState {
         NOT_LOADED, // model loading not started
@@ -243,6 +243,8 @@ class ChatScreenViewModel(
                     chat.nThreads,
                     chat.useMmap,
                     chat.useMlock,
+                    chat.nGpuLayers,
+                    chat.enableCpuInference,
                 ),
                 onError = { e ->
                     _uiState.update { it.copy(modelLoadingState = ModelLoadingState.FAILURE) }
@@ -255,8 +257,8 @@ class ChatScreenViewModel(
                         onPositiveButtonClick = {
                             onEvent(
                                 ChatScreenUIEvent.DialogEvents.ToggleSelectModelListDialog(
-                                    visible = true
-                                )
+                                    visible = true,
+                                ),
                             )
                         },
                         dialogNegativeButtonText = context.getString(R.string.dialog_err_close),
@@ -318,7 +320,7 @@ class ChatScreenViewModel(
                                 null
                             } else {
                                 getCurrentMemoryUsage()
-                            }
+                            },
                     )
                 }
             }
@@ -407,7 +409,7 @@ class ChatScreenViewModel(
                         )
                     switchChat(newTask)
                     onEvent(
-                        ChatScreenUIEvent.DialogEvents.ToggleTaskListBottomList(visible = false)
+                        ChatScreenUIEvent.DialogEvents.ToggleTaskListBottomList(visible = false),
                     )
                 }
             }
@@ -433,7 +435,7 @@ class ChatScreenViewModel(
                         if (it == ModelLoadingState.SUCCESS) {
                             sendUserQuery(event.newMessageText, addMessageToDB = false)
                         }
-                    }
+                    },
                 )
             }
 
@@ -476,7 +478,7 @@ class ChatScreenViewModel(
                                     )
                                         .show()
                                 }
-                            }
+                            },
                         )
                     },
                     onNegativeButtonClick = {},
@@ -529,13 +531,13 @@ class ChatScreenViewModel(
                     it.copy(
                         audioTranscriptionUIState = AudioTranscriptionUIState(
                             true,
-                            isAvailable = true
-                        )
+                            isAvailable = true,
+                        ),
                     )
                 }
                 val asrModelName = sharedPrefStore.get(
                     SETTING_KEY_SPEECH2TEXT_CURR_MODEL_NAME,
-                    SETTING_DEF_VALUE_SPEECH2TEXT_CURR_MODEL_NAME
+                    SETTING_DEF_VALUE_SPEECH2TEXT_CURR_MODEL_NAME,
                 )
                 val asrModel = availableASRModels.first {
                     it.name == asrModelName
@@ -546,8 +548,8 @@ class ChatScreenViewModel(
                         it.copy(
                             audioTranscriptionUIState = AudioTranscriptionUIState(
                                 false,
-                                isAvailable = true
-                            )
+                                isAvailable = true,
+                            ),
                         )
                     }
                     event.onLineComplete(transcription)
@@ -562,8 +564,8 @@ class ChatScreenViewModel(
                     it.copy(
                         audioTranscriptionUIState = AudioTranscriptionUIState(
                             false,
-                            isAvailable = true
-                        )
+                            isAvailable = true,
+                        ),
                     )
                 }
                 audioTranscriptionService.stopTranscription()
@@ -576,16 +578,16 @@ class ChatScreenViewModel(
 
         val isSpeech2TextEnabled = sharedPrefStore.get(
             SETTING_KEY_SPEECH2TEXT_ENABLED,
-            SETTING_DEF_VALUE_SPEECH2_TEXT_ENABLED
+            SETTING_DEF_VALUE_SPEECH2_TEXT_ENABLED,
         )
         val audioTranscriptionUIState = AudioTranscriptionUIState(
-            isAvailable = isSpeech2TextEnabled
+            isAvailable = isSpeech2TextEnabled,
         )
 
         return ChatScreenUIState(
             chat = defaultChat,
             globalChatSettings = sharedPrefStore.getGlobalChatSettings(),
-            audioTranscriptionUIState = audioTranscriptionUIState
+            audioTranscriptionUIState = audioTranscriptionUIState,
         )
     }
 
@@ -610,10 +612,10 @@ class ChatScreenViewModel(
                                     .map { task ->
                                         task.copy(
                                             modelName =
-                                                modelsRepository.getModelFromId(task.modelId).name
+                                                modelsRepository.getModelFromId(task.modelId).name,
                                         )
                                     }
-                                    .toImmutableList()
+                                    .toImmutableList(),
                         )
                     }
                 }
@@ -680,8 +682,8 @@ class ChatScreenViewModel(
                                 chat =
                                     uiState.chat.copy(
                                         llmModel =
-                                            modelsRepository.getModelFromId(uiState.chat.llmModelId)
-                                    )
+                                            modelsRepository.getModelFromId(uiState.chat.llmModelId),
+                                    ),
                             )
                         }
                     }
@@ -692,14 +694,14 @@ class ChatScreenViewModel(
                         audioTranscriptionService.stopTranscription()
                         val isSpeech2TextEnabled = sharedPrefStore.get(
                             SETTING_KEY_SPEECH2TEXT_ENABLED,
-                            SETTING_DEF_VALUE_SPEECH2_TEXT_ENABLED
+                            SETTING_DEF_VALUE_SPEECH2_TEXT_ENABLED,
                         )
                         _uiState.update {
                             it.copy(
                                 audioTranscriptionUIState = AudioTranscriptionUIState(
                                     isAvailable = isSpeech2TextEnabled,
-                                    isRecording = false
-                                )
+                                    isRecording = false,
+                                ),
                             )
                         }
                     } else if (prefKey == SETTING_KEY_SPEECH2TEXT_CURR_MODEL_NAME) {
@@ -708,8 +710,8 @@ class ChatScreenViewModel(
                             it.copy(
                                 audioTranscriptionUIState = AudioTranscriptionUIState(
                                     isAvailable = true,
-                                    isRecording = false
-                                )
+                                    isRecording = false,
+                                ),
                             )
                         }
                     }
