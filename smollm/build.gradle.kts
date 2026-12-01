@@ -61,8 +61,15 @@ android {
                     cppFlags += "-isystem$vulkanSdk/include"
                     arguments += "-DANDROID_PLATFORM=android-28"
                     arguments += "-DGGML_VULKAN=ON"
+                    val spirvHeadersDir =
+                        listOf(
+                                "$vulkanSdk/lib/cmake/SPIRV-Headers",
+                                "$vulkanSdk/share/cmake/SPIRV-Headers",
+                            )
+                            .firstOrNull { file(it).exists() }
+                            ?: "$vulkanSdk/lib/cmake/SPIRV-Headers"
                     arguments += "-DCMAKE_PREFIX_PATH=$vulkanSdk"
-                    arguments += "-DSPIRV-Headers_DIR=$vulkanSdk/lib/cmake/SPIRV-Headers"
+                    arguments += "-DSPIRV-Headers_DIR=$spirvHeadersDir"
                     arguments += "-DVulkan_GLSLC_EXECUTABLE=$vulkanSdk/bin/glslc"
                 } else {
                     println("Skipping compilation for Vulkan as VULKAN_SDK was not set.")
@@ -74,7 +81,10 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
     compileOptions {
