@@ -2,6 +2,8 @@ name: Build and Release Android APK
 
 on:
   push:
+    branches:
+      - 'feature/**'
     tags:
       - 'v*'
 
@@ -29,6 +31,21 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
 
+      - name: Setup Vulkan SDK
+        run: |
+          mkdir -p "$HOME/vulkan-sdk"
+          wget -q "https://sdk.lunarg.com/sdk/download/latest/linux/vulkan-sdk.tar.xz" -O "$HOME/vulkan-sdk/vulkan-sdk.tar.xz"
+          tar -xf "$HOME/vulkan-sdk/vulkan-sdk.tar.xz" -C "$HOME/vulkan-sdk"
+          rm "$HOME/vulkan-sdk/vulkan-sdk.tar.xz"
+          VULKAN_SDK_DIR="$(find "$HOME/vulkan-sdk" -maxdepth 2 -type d -name "x86_64" | head -n 1)"
+          if [ -z "$VULKAN_SDK_DIR" ]; then
+            echo "Failed to locate extracted Vulkan SDK x86_64 directory"
+            exit 1
+          fi
+          echo "VULKAN_SDK=$VULKAN_SDK_DIR" >> "$GITHUB_ENV"
+          echo "$VULKAN_SDK_DIR/bin" >> "$GITHUB_PATH"
+          echo "Vulkan SDK configured at: $VULKAN_SDK_DIR"
+
       - name: Decode keystore
         env:
           ENCODED_STRING: ${{ secrets.KEYSTORE_BASE_64 }}
@@ -49,7 +66,15 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --stacktrace
 
+      - name: Upload APK artifact
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release.apk
+          path: app/build/outputs/apk/release/app-release.apk
+
       - name: Create a release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         uses: actions/create-release@v1
         id: create_release
         with:
@@ -62,6 +87,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
       - name: Upload APK to release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ github.token }}
