@@ -1,5 +1,10 @@
 package io.shubham0204.smollmandroid.ui.screens.chat
 
+
+
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +20,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -28,15 +34,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Mic
 import compose.icons.feathericons.MicOff
+import compose.icons.feathericons.Paperclip
 import compose.icons.feathericons.Send
 import compose.icons.feathericons.StopCircle
 import io.shubham0204.smollmandroid.R
 import io.shubham0204.smollmandroid.data.Chat
+import io.shubham0204.smollmandroid.ui.preview.dummyChats
 import io.shubham0204.smollmandroid.ui.screens.chat.ChatScreenViewModel.ModelLoadingState
+import io.shubham0204.smollmandroid.ui.theme.SmolLMAndroidTheme
 
 @Composable
 fun MessageInput(
@@ -47,6 +57,11 @@ fun MessageInput(
     onEvent: (ChatScreenUIEvent) -> Unit,
     defaultQuestion: String? = null,
 ) {
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let { onEvent(ChatScreenUIEvent.ChatEvents.DocumentSelected(documentUri = it)) }
+        }
+
     if (currChat.llmModelId == -1L) {
         Text(modifier = Modifier.padding(8.dp), text = stringResource(R.string.chat_select_model))
     } else {
@@ -74,6 +89,19 @@ fun MessageInput(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    IconButton(
+                        enabled = !isGeneratingResponse,
+                        onClick = {
+                            launcher.launch(
+                                arrayOf("application/pdf", "application/msword", "text/plain"),
+                            )
+                        },
+                    ) {
+                        Icon(
+                            imageVector = FeatherIcons.Paperclip,
+                            contentDescription = "Attach document",
+                        )
+                    }
                     if (audioTranscriptionUIState.isAvailable) {
                         IconButton(
                             onClick = {
@@ -82,19 +110,19 @@ fun MessageInput(
                                 } else {
                                     onEvent(ChatScreenUIEvent.ChatEvents.StartAudioTranscription {
                                         questionText = it
-                                    })
+                                    },)
                                 }
-                            }
+                            },
                         ) {
                             if (audioTranscriptionUIState.isRecording) {
                                 Icon(
                                     FeatherIcons.MicOff,
-                                    contentDescription = "Stop Audio Transcription"
+                                    contentDescription = "Stop Audio Transcription",
                                 )
                             } else {
                                 Icon(
                                     FeatherIcons.Mic,
-                                    contentDescription = "Start Audio Transcription"
+                                    contentDescription = "Start Audio Transcription",
                                 )
                             }
                         }
@@ -120,16 +148,16 @@ fun MessageInput(
                                         stringResource(R.string.chat_listening)
                                     } else {
                                         stringResource(R.string.chat_ask_question)
-                                    }
+                                    },
                             )
-                        }
+                        },
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     if (isGeneratingResponse) {
                         Box(contentAlignment = Alignment.Center) {
                             CircularProgressIndicator()
                             IconButton(
-                                onClick = { onEvent(ChatScreenUIEvent.ChatEvents.StopGeneration) }
+                                onClick = { onEvent(ChatScreenUIEvent.ChatEvents.StopGeneration) },
                             ) {
                                 Icon(FeatherIcons.StopCircle, contentDescription = "Stop")
                             }
@@ -157,6 +185,56 @@ fun MessageInput(
                     }
                 }
             }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PreviewMessageInput() {
+    SmolLMAndroidTheme {
+        Surface {
+            MessageInput(
+                currChat = dummyChats[0].copy(llmModelId = 1L),
+                modelLoadingState = ModelLoadingState.SUCCESS,
+                audioTranscriptionUIState = AudioTranscriptionUIState(isAvailable = true),
+                isGeneratingResponse = false,
+                onEvent = {},
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PreviewMessageInputGenerating() {
+    SmolLMAndroidTheme {
+        Surface {
+            MessageInput(
+                currChat = dummyChats[0].copy(llmModelId = 1L),
+                modelLoadingState = ModelLoadingState.SUCCESS,
+                audioTranscriptionUIState = AudioTranscriptionUIState(isAvailable = true),
+                isGeneratingResponse = true,
+                onEvent = {},
+                defaultQuestion = "Explain quantum entanglement",
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PreviewMessageInputRecording() {
+    SmolLMAndroidTheme {
+        Surface {
+            MessageInput(
+                currChat = dummyChats[0].copy(llmModelId = 1L),
+                modelLoadingState = ModelLoadingState.SUCCESS,
+                audioTranscriptionUIState =
+                    AudioTranscriptionUIState(isAvailable = true, isRecording = true),
+                isGeneratingResponse = false,
+                onEvent = {},
+            )
         }
     }
 }

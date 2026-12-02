@@ -20,6 +20,7 @@ import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.ActivityManager.MemoryInfo
 import android.content.Context
+import android.net.Uri
 import android.text.Spanned
 import android.util.Log
 import android.util.LruCache
@@ -77,6 +78,8 @@ sealed class ChatScreenUIEvent {
         data class DeleteModel(val model: LLMModel) : ChatScreenUIEvent()
 
         data class SendUserQuery(val query: String) : ChatScreenUIEvent()
+
+        data class DocumentSelected(val documentUri: Uri) : ChatScreenUIEvent()
 
         data object StopGeneration : ChatScreenUIEvent()
 
@@ -570,6 +573,8 @@ class ChatScreenViewModel(
                 }
                 audioTranscriptionService.stopTranscription()
             }
+
+            is ChatScreenUIEvent.ChatEvents.DocumentSelected -> {}
         }
     }
 
