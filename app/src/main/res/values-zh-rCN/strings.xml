@@ -102,6 +102,7 @@
     <string name="task_popup_remove_shortcut">删除快捷方式</string>
     <string name="chat_options_change_folder">更改文件夹</string>
     <string name="chat_drawer_folders">文件夹</string>
+    <string name="chat_drawer_chat_added_to_folder">聊天已添加到文件夹</string>
     <string name="dialog_delete_folder_text">您确定要删除文件夹 \'%1$s\' 吗？删除该文件夹也会删除其中的所有聊天记录。</string>
     <string name="dialog_select_folder_title">选择一个文件夹来存储聊天记录</string>
     <string name="dialog_folder_opts_edit">编辑文件夹名称</string>

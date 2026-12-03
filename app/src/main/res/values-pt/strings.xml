@@ -89,6 +89,7 @@
     <string name="task_popup_remove_shortcut">Remover Atalho</string>
     <string name="chat_options_change_folder">Mudar Pasta</string>
     <string name="chat_drawer_folders">Pastas</string>
+    <string name="chat_drawer_chat_added_to_folder">Chat adicionado à pasta</string>
     <string name="dialog_delete_folder_text">Tem a certeza que deseja excluir a pasta \'%1$s\'? Os chats dentro da pasta não serão excluídos.</string>
     <string name="dialog_delete_folder_with_chats_text">Tem a certeza que deseja excluir a pasta \'%1$s\'? Excluir a pasta também excluirá todos os chats nela.</string>
     <string name="dialog_delete_folder_title">Excluir Pasta</string>

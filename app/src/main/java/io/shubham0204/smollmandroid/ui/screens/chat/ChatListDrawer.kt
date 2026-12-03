@@ -16,12 +16,21 @@
 
 package io.shubham0204.smollmandroid.ui.screens.chat
 
+import android.content.ClipData
 import android.content.Intent
 import android.text.format.DateUtils
+import android.view.View
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.draganddrop.dragAndDropSource
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,11 +63,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTarget
+import androidx.compose.ui.draganddrop.DragAndDropTransferData
+import androidx.compose.ui.draganddrop.mimeTypes
+import androidx.compose.ui.draganddrop.toAndroidDragEvent
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -105,7 +124,8 @@ private fun PreviewChatsAndFoldersList() {
             onDeleteFolderWithChatsClick = {},
             onUpdateFolder = {},
             onAddFolder = {},
-            onManageASRClick = {}
+            onManageASRClick = {},
+            onAddChatToFolder = { _, _ -> },
         )
     }
 }
@@ -122,12 +142,11 @@ fun DrawerUI(
     Surface {
         Column(
             modifier =
-                Modifier
-                    .background(MaterialTheme.colorScheme.surface)
+                Modifier.background(MaterialTheme.colorScheme.surface)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(8.dp)
                     .requiredWidth(300.dp)
-                    .fillMaxHeight()
+                    .fillMaxHeight(),
         ) {
             val context = LocalContext.current
             Row(
@@ -138,7 +157,7 @@ fun DrawerUI(
                     onClick = {
                         onCloseDrawer()
                         onEvent(ChatScreenUIEvent.ChatEvents.NewChat)
-                    }
+                    },
                 ) {
                     Icon(FeatherIcons.Plus, contentDescription = "New Chat")
                     Text(
@@ -150,9 +169,9 @@ fun DrawerUI(
                     onClick = {
                         onCloseDrawer()
                         onEvent(
-                            ChatScreenUIEvent.DialogEvents.ToggleTaskListBottomList(visible = true)
+                            ChatScreenUIEvent.DialogEvents.ToggleTaskListBottomList(visible = true),
                         )
-                    }
+                    },
                 ) {
                     Icon(FeatherIcons.PlusSquare, contentDescription = "New Task")
                     Text(
@@ -192,13 +211,18 @@ fun DrawerUI(
                     onEvent(ChatScreenUIEvent.ChatEvents.SwitchChat(it))
                     onCloseDrawer()
                 },
-                onDeleteFolderClick = { onEvent(ChatScreenUIEvent.FolderEvents.DeleteFolder(it.id)) },
+                onDeleteFolderClick = {
+                    onEvent(ChatScreenUIEvent.FolderEvents.DeleteFolder(it.id))
+                },
                 onDeleteFolderWithChatsClick = {
                     onEvent(
                         ChatScreenUIEvent.FolderEvents.DeleteFolderWithChats(
-                            it.id
-                        )
+                            it.id,
+                        ),
                     )
+                },
+                onAddChatToFolder = { folderId, chatId ->
+                    onEvent(ChatScreenUIEvent.FolderEvents.AddChatToFolder(folderId, chatId))
                 },
                 onUpdateFolder = { onEvent(ChatScreenUIEvent.FolderEvents.UpdateFolder(it)) },
                 onAddFolder = { onEvent(ChatScreenUIEvent.FolderEvents.AddFolder(it)) },
@@ -222,12 +246,11 @@ private fun ChatsAndFoldersList(
     onDeleteFolderWithChatsClick: (Folder) -> Unit,
     onUpdateFolder: (Folder) -> Unit,
     onAddFolder: (String) -> Unit,
+    onAddChatToFolder: (Long, Long) -> Unit,
 ) {
     Column {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onGlobalSettingsClick() },
+            modifier = Modifier.fillMaxWidth().clickable { onGlobalSettingsClick() },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -238,15 +261,11 @@ private fun ChatsAndFoldersList(
             Text(
                 stringResource(R.string.chat_drawer_global_settings),
                 style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
             )
         }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onManageTasksClick() },
+            modifier = Modifier.fillMaxWidth().clickable { onManageTasksClick() },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -257,15 +276,11 @@ private fun ChatsAndFoldersList(
             Text(
                 stringResource(R.string.chat_drawer_manage_tasks),
                 style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
             )
         }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onManageASRClick() },
+            modifier = Modifier.fillMaxWidth().clickable { onManageASRClick() },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -276,15 +291,11 @@ private fun ChatsAndFoldersList(
             Text(
                 "Manage Speech-to-Text",
                 style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
             )
         }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onManageServerClick() },
+            modifier = Modifier.fillMaxWidth().clickable { onManageServerClick() },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -295,9 +306,7 @@ private fun ChatsAndFoldersList(
             Text(
                 stringResource(R.string.chat_drawer_openai_server),
                 style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
             )
         }
         Spacer(modifier = Modifier.height(16.dp))
@@ -309,14 +318,20 @@ private fun ChatsAndFoldersList(
             onDeleteFolderWithChatsClick,
             onUpdateFolder,
             onAddFolder,
+            onAddChatToFolder,
         )
         Spacer(modifier = Modifier.height(8.dp))
-        ChatsList(currentChat, chats, onItemClick)
+        ChatsList(currentChat, chats, onItemClick, onAddChatToFolder)
     }
 }
 
 @Composable
-private fun ChatsList(currentChat: Chat?, chats: ImmutableList<Chat>, onItemClick: (Chat) -> Unit) {
+private fun ChatsList(
+    currentChat: Chat?,
+    chats: ImmutableList<Chat>,
+    onItemClick: (Chat) -> Unit,
+    onAddChatToFolder: (Long, Long) -> Unit,
+) {
     LazyColumn {
         item {
             Text(
@@ -325,24 +340,76 @@ private fun ChatsList(currentChat: Chat?, chats: ImmutableList<Chat>, onItemClic
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
-        items(chats) { chat -> ChatListItem(chat, onItemClick, currentChat?.id == chat.id) }
+        items(chats) { chat ->
+            ChatListItem(chat, onItemClick, currentChat?.id == chat.id, onAddChatToFolder)
+        }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LazyItemScope.ChatListItem(
     chat: Chat,
     onItemClick: (Chat) -> Unit,
     isCurrentlySelected: Boolean,
+    onAddChatToFolder: (Long, Long) -> Unit,
 ) {
+    val hapticFeedback = LocalHapticFeedback.current
+    var isBeingDragged by remember(chat.id) { mutableStateOf(false) }
+    var isDragHovered by remember(chat.id) { mutableStateOf(false) }
+
+    val dropBackgroundColor by
+        animateColorAsState(
+            targetValue =
+                if (isDragHovered && !isBeingDragged) {
+                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+                } else {
+                    Color.Transparent
+                },
+            label = "chatItemDropBackground",
+        )
+    val dropTarget =
+        rememberChatDropTarget(
+            key = chat.id,
+            onHoveredChange = { isDragHovered = it },
+            onEnded = { isBeingDragged = false },
+            onDropChat = { chatId ->
+                // -1 for the folder ID indicates that the chat is not associated with any folder
+                onAddChatToFolder(-1L, chatId)
+            },
+        )
+
     Row(
         modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(8.dp)
+            Modifier.fillMaxWidth()
+                .alpha(if (isBeingDragged) 0.4f else 1f)
                 .clip(RoundedCornerShape(8.dp))
+                .background(dropBackgroundColor)
                 .clickable { onItemClick(chat) }
-                .animateItem(),
+                .padding(8.dp)
+                .animateItem()
+                .dragAndDropSource {
+                    detectTapGestures(
+                        onLongPress = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            startTransfer(
+                                DragAndDropTransferData(
+                                    clipData =
+                                        ClipData.newPlainText(
+                                            "chat_id",
+                                            "chat_id:" + chat.id.toString(),
+                                        ),
+                                    flags = View.DRAG_FLAG_GLOBAL,
+                                ),
+                            )
+                            isBeingDragged = true
+                        },
+                    )
+                }
+                .dragAndDropTarget(
+                    shouldStartDragAndDrop = { it.mimeTypes().contains("text/plain") },
+                    target = dropTarget,
+                ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -365,10 +432,9 @@ private fun LazyItemScope.ChatListItem(
             if (isCurrentlySelected) {
                 Box(
                     modifier =
-                        Modifier
-                            .padding(start = 4.dp)
+                        Modifier.padding(start = 4.dp)
                             .background(MaterialTheme.colorScheme.tertiary, CircleShape)
-                            .size(10.dp)
+                            .size(10.dp),
                 ) {}
             }
         }
@@ -384,6 +450,7 @@ private fun FoldersList(
     onDeleteFolderWithChatsClick: (Folder) -> Unit,
     onUpdateFolder: (Folder) -> Unit,
     onAddFolder: (String) -> Unit,
+    onAddChatToFolder: (Long, Long) -> Unit,
 ) {
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -402,7 +469,7 @@ private fun FoldersList(
                     dialogButtonText = context.getString(R.string.dialog_create_folder_button_text),
                     onButtonClick = onAddFolder,
                 )
-            }
+            },
         ) {
             Icon(
                 FeatherIcons.FolderPlus,
@@ -419,10 +486,12 @@ private fun FoldersList(
             onEditFolderNameClick = { newName -> onUpdateFolder(folder.copy(name = newName)) },
             onDeleteFolderClick = { onDeleteFolderClick(folder) },
             onDeleteFolderWithChatsClick = { onDeleteFolderWithChatsClick(folder) },
+            onAddChatToFolder = onAddChatToFolder,
         )
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FolderListItem(
     folder: Folder,
@@ -431,10 +500,51 @@ private fun FolderListItem(
     onEditFolderNameClick: (String) -> Unit,
     onDeleteFolderClick: () -> Unit,
     onDeleteFolderWithChatsClick: () -> Unit,
+    onAddChatToFolder: (Long, Long) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var isDragHovered by remember(folder.id) { mutableStateOf(false) }
     val context = LocalContext.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
+
+    val folderBackgroundColor by
+        animateColorAsState(
+            targetValue =
+                if (isDragHovered) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                } else {
+                    Color.Transparent
+                },
+            label = "folderDropBackground",
+        )
+    val dropTarget =
+        rememberChatDropTarget(
+            key = folder.id,
+            onHoveredChange = { isDragHovered = it },
+            onDropChat = { chatId -> onAddChatToFolder(folder.id, chatId) },
+        )
+
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .background(folderBackgroundColor)
+                .then(
+                    if (isDragHovered) {
+                        Modifier.border(
+                            1.5.dp,
+                            MaterialTheme.colorScheme.primary,
+                            RoundedCornerShape(8.dp),
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+                .dragAndDropTarget(
+                    shouldStartDragAndDrop = { it.mimeTypes().contains("text/plain") },
+                    target = dropTarget,
+                ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Icon(
             if (expanded) {
                 FeatherIcons.ChevronDown
@@ -443,12 +553,13 @@ private fun FolderListItem(
             },
             contentDescription = "",
             tint = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.noRippleClickable { expanded = !expanded }
+            modifier = Modifier.noRippleClickable { expanded = !expanded },
         )
         Spacer(modifier = Modifier.width(4.dp))
-        Text(folder.name, modifier = Modifier
-            .noRippleClickable { expanded = !expanded }
-            .weight(1f))
+        Text(
+            folder.name,
+            modifier = Modifier.noRippleClickable { expanded = !expanded }.weight(1f),
+        )
         IconButton(
             onClick = {
                 createFolderOptionsDialog(
@@ -494,7 +605,7 @@ private fun FolderListItem(
                         )
                     },
                 )
-            }
+            },
         ) {
             Icon(
                 FeatherIcons.MoreVertical,
@@ -505,13 +616,14 @@ private fun FolderListItem(
     }
     AnimatedVisibility(expanded, enter = slideInVertically()) {
         LazyColumn {
-            items(chatsInFolder) {
+            items(chatsInFolder) { chat ->
                 Row {
                     Spacer(modifier = Modifier.width(8.dp))
                     ChatListItem(
-                        chat = it,
+                        chat = chat,
                         onItemClick = onChatItemClick,
                         isCurrentlySelected = false,
+                        onAddChatToFolder = onAddChatToFolder,
                     )
                 }
             }
@@ -519,5 +631,51 @@ private fun FolderListItem(
     }
 }
 
-private fun Folder.getChats(allChats: List<Chat>): List<Chat> =
-    allChats.filter { it.folderId == id }
+@Composable
+private fun rememberChatDropTarget(
+    key: Any,
+    onHoveredChange: (Boolean) -> Unit,
+    onEnded: () -> Unit = {},
+    onDropChat: (Long) -> Unit,
+): DragAndDropTarget {
+    val context = LocalContext.current
+    val currentOnDropChat by rememberUpdatedState(onDropChat)
+    return remember(key) {
+        object : DragAndDropTarget {
+            override fun onEntered(event: DragAndDropEvent) = onHoveredChange(true)
+
+            override fun onExited(event: DragAndDropEvent) = onHoveredChange(false)
+
+            override fun onEnded(event: DragAndDropEvent) {
+                onHoveredChange(false)
+                onEnded()
+            }
+
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                onHoveredChange(false)
+                onEnded()
+                val chatId =
+                    event
+                        .toAndroidDragEvent()
+                        .clipData
+                        ?.getItemAt(0)
+                        ?.text
+                        ?.toString()
+                        ?.removePrefix("chat_id:")
+                        ?.toLongOrNull() ?: return false
+                currentOnDropChat(chatId)
+                Toast.makeText(
+                        context,
+                        context.getString(R.string.chat_drawer_chat_added_to_folder),
+                        Toast.LENGTH_SHORT,
+                    )
+                    .show()
+                return true
+            }
+        }
+    }
+}
+
+private fun Folder.getChats(allChats: List<Chat>): List<Chat> = allChats.filter {
+    it.folderId == id
+}

@@ -93,6 +93,7 @@
     <string name="task_popup_remove_shortcut">Remove Shortcut</string>
     <string name="chat_options_change_folder">Change Folder</string>
     <string name="chat_drawer_folders">Folders</string>
+    <string name="chat_drawer_chat_added_to_folder">Chat added to folder</string>
     <string name="dialog_delete_folder_text">Are you sure you want to delete the folder \'%1$s\'? Chats within the folder will not be deleted.</string>
     <string name="dialog_delete_folder_with_chats_text">Are you sure you want to delete the folder \'%1$s\'? Deleting the folder will also delete all the chats in it.</string>
     <string name="dialog_delete_folder_title">Delete Folder</string>
