@@ -127,6 +127,8 @@ sealed class ChatScreenUIEvent {
         data class DeleteFolder(val folderId: Long) : ChatScreenUIEvent()
 
         data class DeleteFolderWithChats(val folderId: Long) : ChatScreenUIEvent()
+
+        data class AddChatToFolder(val folderId: Long, val chatId: Long) : ChatScreenUIEvent()
     }
 
     sealed class DialogEvents {
@@ -569,6 +571,11 @@ class ChatScreenViewModel(
                     )
                 }
                 audioTranscriptionService.stopTranscription()
+            }
+
+            is ChatScreenUIEvent.FolderEvents.AddChatToFolder -> {
+                val chat = appDB.getChat(event.chatId)
+                appDB.updateChat(chat.copy(folderId = event.folderId))
             }
         }
     }
