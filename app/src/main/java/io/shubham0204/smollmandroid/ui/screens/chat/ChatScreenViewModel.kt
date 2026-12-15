@@ -20,6 +20,8 @@ import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.ActivityManager.MemoryInfo
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.text.Spanned
 import android.util.Log
 import android.util.LruCache
@@ -41,6 +43,7 @@ import io.shubham0204.smollmandroid.data.Task
 import io.shubham0204.smollmandroid.llm.ModelsRepository
 import io.shubham0204.smollmandroid.llm.SmolLMManager
 import io.shubham0204.smollmandroid.llm.speech2text.AudioTranscriptionService
+import io.shubham0204.smollmandroid.llm.tools.ToolRegistry
 import io.shubham0204.smollmandroid.ui.components.createAlertDialog
 import io.shubham0204.smollmandroid.ui.screens.manage_asr.SETTING_DEF_VALUE_SPEECH2TEXT_CURR_MODEL_NAME
 import io.shubham0204.smollmandroid.ui.screens.manage_asr.SETTING_DEF_VALUE_SPEECH2_TEXT_ENABLED
@@ -109,6 +112,10 @@ sealed class ChatScreenUIEvent {
             ChatScreenUIEvent()
 
         data object StopAudioTranscription : ChatScreenUIEvent()
+
+        data class SetWorkspaceFolder(val uri: Uri?) : ChatScreenUIEvent()
+
+        data object ToggleToolsEnabled : ChatScreenUIEvent()
     }
 
     sealed class SystemPromptEvents {
@@ -174,6 +181,9 @@ data class ChatScreenUIState(
     val showSelectModelListDialog: Boolean = false,
     val showMoreOptionsPopup: Boolean = false,
     val showTasksBottomSheet: Boolean = false,
+    val activeToolStatus: String? = null,
+    val workspaceFolderName: String? = null,
+    val isToolsEnabled: Boolean = true,
 )
 
 @KoinViewModel
@@ -186,6 +196,7 @@ class ChatScreenViewModel(
     val mdRenderer: MDRenderer,
     val sharedPrefStore: SharedPrefStore,
     val systemPromptsStore: SystemPromptsStore,
+    val toolRegistry: ToolRegistry,
 ) : ViewModel() {
     enum class ModelLoadingState {
         NOT_LOADED, // model loading not started
@@ -528,6 +539,32 @@ class ChatScreenViewModel(
                 smolLMManager.benchmark { result -> event.onResult(result) }
             }
 
+            is ChatScreenUIEvent.ChatEvents.SetWorkspaceFolder -> {
+                val uri = event.uri
+                if (uri != null) {
+                    try {
+                        context.contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                        )
+                    } catch (e: SecurityException) {
+                        LOGD("Could not persist URI permission: ${e.message}")
+                    }
+                }
+                toolRegistry.setWorkspaceFolderUri(uri)
+                smolLMManager.refreshTools()
+                _uiState.update {
+                    it.copy(workspaceFolderName = toolRegistry.getWorkspaceFolderName())
+                }
+            }
+
+            ChatScreenUIEvent.ChatEvents.ToggleToolsEnabled -> {
+                val newValue = !toolRegistry.isToolsEnabled()
+                toolRegistry.setToolsEnabled(newValue)
+                smolLMManager.refreshTools()
+                _uiState.update { it.copy(isToolsEnabled = newValue) }
+            }
+
             is ChatScreenUIEvent.ChatEvents.StartAudioTranscription -> {
                 _uiState.update {
                     it.copy(
@@ -595,6 +632,8 @@ class ChatScreenViewModel(
             chat = defaultChat,
             globalChatSettings = sharedPrefStore.getGlobalChatSettings(),
             audioTranscriptionUIState = audioTranscriptionUIState,
+            workspaceFolderName = toolRegistry.getWorkspaceFolderName(),
+            isToolsEnabled = toolRegistry.isToolsEnabled(),
         )
     }
 
@@ -800,7 +839,7 @@ class ChatScreenViewModel(
                 // `responseGenerationJob` was cancelled in the `stopGeneration` method
             },
             onError = { exception ->
-                _uiState.update { it.copy(isGeneratingResponse = false) }
+                _uiState.update { it.copy(isGeneratingResponse = false, activeToolStatus = null) }
                 createAlertDialog(
                     dialogTitle = "An error occurred",
                     dialogText =
@@ -811,12 +850,21 @@ class ChatScreenViewModel(
                     onNegativeButtonClick = {},
                 )
             },
+            onToolStatusUpdate = { status ->
+                _uiState.update { it.copy(activeToolStatus = status) }
+            },
         )
     }
 
     private fun stopGeneration() {
         smolLMManager.stopResponseGeneration()
-        _uiState.update { it.copy(isGeneratingResponse = false, renderedPartialResponse = null) }
+        _uiState.update {
+            it.copy(
+                isGeneratingResponse = false,
+                renderedPartialResponse = null,
+                activeToolStatus = null,
+            )
+        }
     }
 
     private fun switchChat(chat: Chat) {

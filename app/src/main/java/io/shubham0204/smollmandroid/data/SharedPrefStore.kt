@@ -19,6 +19,8 @@ const val KEY_GLOBAL_USE_MLOCK = "global_chat_use_mlock"
 const val KEY_GLOBAL_N_GPU_LAYERS = "global_chat_n_gpu_layers"
 const val KEY_GLOBAL_ENABLE_CPU_INFERENCE = "global_chat_enable_cpu_inference"
 const val KEY_HAS_SEEN_ONBOARDING = "has_seen_onboarding"
+const val KEY_WORKSPACE_FOLDER_URI = "workspace_folder_uri"
+const val KEY_TOOLS_ENABLED = "tools_enabled"
 
 const val DEFAULT_GLOBAL_SYSTEM_PROMPT = "You are a helpful assistant."
 const val DEFAULT_GLOBAL_MIN_P = 0.1f

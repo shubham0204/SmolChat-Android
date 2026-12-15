@@ -9,7 +9,7 @@
 #define LOGe(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
 
 void
-LLMInference::loadModel(const char *model_path, float minP, float temperature, bool storeChats, long contextSize,
+LLMInference::loadModel(const char* model_path, float minP, float temperature, bool storeChats, long contextSize,
                         const char* chatTemplate, int nThreads, bool useMmap, bool useMlock, int nGpuLayers,
                         bool enableCpuInference) {
     LOGi("loading model with"
@@ -31,7 +31,7 @@ LLMInference::loadModel(const char *model_path, float minP, float temperature, b
     ggml_backend_load_all();
 
     // create an instance of llama_model
-    llama_model_params model_params = llama_model_default_params();
+    llama_model_params model_params     = llama_model_default_params();
     ggml_backend_dev_t cpuOnlyDevices[] = {
         ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU),
         nullptr,
@@ -73,41 +73,100 @@ LLMInference::loadModel(const char *model_path, float minP, float temperature, b
         throw std::runtime_error("llama_new_context_with_model() returned null");
     }
 
-    // create an instance of llama_sampler
-    llama_sampler_chain_params sampler_params = llama_sampler_chain_default_params();
-    sampler_params.no_perf = true; // disable performance metrics
-    _sampler = llama_sampler_chain_init(sampler_params);
-    if (minP >= 0.01f) {
-        llama_sampler_chain_add(_sampler, llama_sampler_init_min_p(minP, 1));
-    }
-    llama_sampler_chain_add(_sampler, llama_sampler_init_temp(temperature));
-    llama_sampler_chain_add(_sampler, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
+    // save sampling params and build sampler
+    _minP        = minP;
+    _temperature = temperature;
 
-    _formattedMessages = std::vector<char>(llama_n_ctx(_ctx));
     _messages.clear();
+    _tools.clear();
+    _lastToolCalls.clear();
+    _lastAssistantContent.clear();
+    _chatSession.reset();
+    _generatedInput = {};
+    _turnFinalized  = true;
 
     if (chatTemplate == nullptr) {
-        _chatTemplate = llama_model_chat_template(_model, nullptr);
+        const char* modelTmpl = llama_model_chat_template(_model, nullptr);
+        _chatTemplate         = modelTmpl ? modelTmpl : "";
     } else {
-        _chatTemplate = strdup(chatTemplate);
+        _chatTemplate = chatTemplate;
     }
+    _chatTemplates    = common_chat_templates_init(_model, _chatTemplate);
     this->_storeChats = storeChats;
+
+    _rebuildSampler();
 }
 
 void
-LLMInference::addChatMessage(const char *message, const char *role) {
-    _messages.push_back({strdup(role), strdup(message)});
+LLMInference::_rebuildSampler() {
+    if (_sampler) {
+        common_sampler_free(_sampler);
+        _sampler = nullptr;
+    }
+    if (!_model) {
+        return;
+    }
+
+    common_params_sampling samplingParams;
+    samplingParams.seed     = LLAMA_DEFAULT_SEED;
+    samplingParams.no_perf  = true;
+    samplingParams.top_k    = 0;
+    samplingParams.top_p    = 1.0f;
+    samplingParams.typ_p    = 1.0f;
+    samplingParams.min_p    = (_minP >= 0.01f) ? _minP : 0.0f;
+    samplingParams.min_keep = (_minP >= 0.01f) ? 1 : 0;
+    samplingParams.temp     = _temperature;
+    samplingParams.samplers = {
+        COMMON_SAMPLER_TYPE_MIN_P,
+        COMMON_SAMPLER_TYPE_TEMPERATURE,
+    };
+
+    if (_chatSession && _chatSession->has_template()) {
+        _chatSession->apply_sampling(samplingParams);
+    }
+
+    _sampler = common_sampler_init(_model, samplingParams);
+    if (!_sampler) {
+        LOGe("common_sampler_init failed with grammar; falling back without grammar");
+        samplingParams.grammar      = {};
+        samplingParams.grammar_lazy = false;
+        samplingParams.grammar_triggers.clear();
+        samplingParams.preserved_tokens.clear();
+        _sampler = common_sampler_init(_model, samplingParams);
+        if (!_sampler) {
+            throw std::runtime_error("common_sampler_init() failed");
+        }
+    }
+}
+
+void
+LLMInference::addChatMessage(const char* message, const char* role) {
+    common_chat_msg msg;
+    msg.role    = role ? role : "";
+    msg.content = message ? message : "";
+    _messages.push_back(std::move(msg));
+}
+
+void
+LLMInference::addToolMessage(const char* content, const char* toolName, const char* toolCallId) {
+    common_chat_msg msg;
+    msg.role         = "tool";
+    msg.content      = content ? content : "";
+    msg.tool_name    = toolName ? toolName : "";
+    msg.tool_call_id = toolCallId ? toolCallId : "";
+    _messages.push_back(std::move(msg));
 }
 
 void
 LLMInference::clearMessages() {
-    for (llama_chat_message& message : _messages) {
-        free(const_cast<char*>(message.role));
-        free(const_cast<char*>(message.content));
-    }
     _messages.clear();
     _response.clear();
     _cacheResponseTokens.clear();
+    _lastToolCalls.clear();
+    _lastAssistantContent.clear();
+    _chatSession.reset();
+    _generatedInput = {};
+    _turnFinalized  = true;
     if (_ctx) {
         llama_memory_clear(llama_get_memory(_ctx), false);
     }
@@ -135,56 +194,63 @@ LLMInference::getContextSizeUsed() const {
 }
 
 bool
-LLMInference::startCompletion(const char *query) {
-    llama_memory_clear(llama_get_memory(_ctx), false);
-    llama_sampler_reset(_sampler);
-    _cacheResponseTokens.clear();
-
-    if (!_storeChats) {
-        _formattedMessages.clear();
-        _formattedMessages = std::vector<char>(llama_n_ctx(_ctx));
+LLMInference::startCompletion(const char* query) {
+    if (query != nullptr) {
+        addChatMessage(query, "user");
     }
+    return startCompletionFromHistory();
+}
+
+bool
+LLMInference::startCompletionFromHistory() {
+    llama_memory_clear(llama_get_memory(_ctx), false);
+    _cacheResponseTokens.clear();
+    _response.clear();
+    _generatedInput = {};
+    _lastToolCalls.clear();
+    _lastAssistantContent.clear();
+    _turnFinalized = false;
+
     _responseGenerationTime = 0;
-    _responseNumTokens = 0;
+    _responseNumTokens      = 0;
     _timeToFirstToken       = 0;
     _isPrefill              = true;
-    addChatMessage(query, "user");
-    // apply the chat-template
-    std::vector<common_chat_msg> messages;
-    for (const llama_chat_message& message : _messages) {
-        common_chat_msg msg;
-        msg.role    = message.role;
-        msg.content = message.content;
-        messages.push_back(msg);
-    }
-    auto templates = common_chat_templates_init(_model, _chatTemplate ? _chatTemplate : "");
 
     common_chat_templates_inputs inputs;
-    inputs.messages = messages;
-
-    // Try Jinja rendering first with tools defined to prevent "tojson on Undefined" errors.
-    // If Jinja fails (e.g. unsupported filters like lstrip), fall back to legacy rendering.
+    inputs.messages  = _messages;
     inputs.use_jinja = true;
-    inputs.chat_template_kwargs["tools"] = "[]";
+    if (!_tools.empty()) {
+        inputs.tools       = _tools;
+        inputs.tool_choice = COMMON_CHAT_TOOL_CHOICE_AUTO;
+    } else {
+        // Define empty tools in Jinja context to prevent "tojson on Undefined" errors.
+        inputs.chat_template_kwargs["tools"] = "[]";
+    }
 
-    std::string prompt;
-    bool usedJinja = true;
+    const llama_vocab* vocab     = llama_model_get_vocab(_model);
+    bool               usedJinja = true;
     try {
-        prompt = common_chat_templates_apply(templates.get(), inputs).prompt.str();
-    } catch (const std::exception &e) {
+        _chatSession = std::make_unique<common_chat_session>(_chatTemplates.get(), vocab, inputs);
+    } catch (const std::exception& e) {
         LOGe("Jinja template failed: %s — retrying with legacy renderer", e.what());
         inputs.use_jinja = false;
+        inputs.tools.clear();
         inputs.chat_template_kwargs.clear();
-        prompt    = common_chat_templates_apply(templates.get(), inputs).prompt.str();
-        usedJinja = false;
+        _chatSession = std::make_unique<common_chat_session>(_chatTemplates.get(), vocab, inputs);
+        usedJinja    = false;
     }
-    _promptTokens = common_tokenize(llama_model_get_vocab(_model), prompt, true, true);
+
+    // Rebuild sampler so any tool-call grammar/triggers from `_chatSession` are applied.
+    _rebuildSampler();
+
+    const std::string prompt = _chatSession->prompt().str();
+    _promptTokens            = common_tokenize(vocab, prompt, true, true);
 
     // create a llama_batch containing a single sequence
     // see llama_batch_init for more details
     delete _batch;
-    _batch = new llama_batch();
-    _batch->token = _promptTokens.data();
+    _batch           = new llama_batch();
+    _batch->token    = _promptTokens.data();
     _batch->n_tokens = _promptTokens.size();
 
     return usedJinja;
@@ -193,12 +259,12 @@ LLMInference::startCompletion(const char *query) {
 // taken from:
 // https://github.com/ggerganov/llama.cpp/blob/master/examples/llama.android/llama/src/main/cpp/llama-android.cpp#L38
 bool
-LLMInference::_isValidUtf8(const char *response) {
+LLMInference::_isValidUtf8(const char* response) {
     if (!response) {
         return true;
     }
-    const unsigned char *bytes = (const unsigned char *) response;
-    int num;
+    const unsigned char* bytes = (const unsigned char*)response;
+    int                  num;
     while (*bytes != 0x00) {
         if ((*bytes & 0x80) == 0x00) {
             // U+0000 to U+007F
@@ -232,7 +298,7 @@ LLMInference::completionLoop() {
     // check if the length of the inputs to the model
     // have exceeded the context size of the model
     uint32_t contextSize = llama_n_ctx(_ctx);
-    _nCtxUsed = llama_memory_seq_pos_max(llama_get_memory(_ctx), 0) + 1;
+    _nCtxUsed            = llama_memory_seq_pos_max(llama_get_memory(_ctx), 0) + 1;
     if (_nCtxUsed + _batch->n_tokens > contextSize) {
         throw std::runtime_error("context size reached");
     }
@@ -244,14 +310,15 @@ LLMInference::completionLoop() {
     }
 
     // sample a token
-    _currToken = llama_sampler_sample(_sampler, _ctx, -1);
-    auto end   = ggml_time_us();
+    _currToken = common_sampler_sample(_sampler, _ctx, -1);
+    common_sampler_accept(_sampler, _currToken, true);
+    auto end = ggml_time_us();
 
     // the first decode processes the entire prompt (prefill), so its time is
     // excluded from the generation speed metric; only subsequent single-token
     // decode steps are counted towards tokens/sec
     if (_isPrefill) {
-        _isPrefill = false;
+        _isPrefill        = false;
         _timeToFirstToken = (end - start);
     } else {
         _responseGenerationTime += (end - start);
@@ -260,24 +327,34 @@ LLMInference::completionLoop() {
 
     // check if the sampled token is an EOG (end of generation token)
     if (llama_vocab_is_eog(llama_model_get_vocab(_model), _currToken)) {
-        addChatMessage(strdup(_response.data()), "assistant");
-        _response.clear();
+        _finishTurn();
         return "[EOG]";
     }
     // convert the integer token to its corresponding word-piece
     std::string piece = common_token_to_piece(_ctx, _currToken, true);
+    _generatedInput.append(piece, _currToken);
     _cacheResponseTokens += piece;
 
     // re-init the batch with the newly predicted token
     // key, value pairs of all previous tokens have been cached
     // in the KV cache
-    _batch->token = &_currToken;
+    _batch->token    = &_currToken;
     _batch->n_tokens = 1;
 
     if (_isValidUtf8(_cacheResponseTokens.c_str())) {
         _response += _cacheResponseTokens;
         std::string valid_utf8_piece = _cacheResponseTokens;
         _cacheResponseTokens.clear();
+
+        if (_chatSession) {
+            for (const std::string& stop : _chatSession->additional_stops()) {
+                if (!stop.empty() && _response.size() >= stop.size()
+                    && _response.compare(_response.size() - stop.size(), stop.size(), stop) == 0) {
+                    _finishTurn();
+                    return "[EOG]";
+                }
+            }
+        }
         return valid_utf8_piece;
     }
 
@@ -285,33 +362,101 @@ LLMInference::completionLoop() {
 }
 
 void
+LLMInference::_finishTurn() {
+    if (_turnFinalized) {
+        return;
+    }
+    _turnFinalized = true;
+
+    if (_chatSession && _chatSession->has_template()) {
+        try {
+            common_chat_msg parsed = _chatSession->finish(_generatedInput);
+            if (parsed.role.empty()) {
+                parsed.role = "assistant";
+            }
+            std::vector<std::string> idsCache;
+            parsed.set_tool_call_ids(idsCache, [this]() { return "call_" + std::to_string(++_toolCallIdCounter); });
+            _lastToolCalls        = parsed.tool_calls;
+            _lastAssistantContent = parsed.content;
+            if (_storeChats && !parsed.empty()) {
+                _messages.push_back(std::move(parsed));
+            }
+        } catch (const std::exception& e) {
+            LOGe("Failed to parse assistant turn: %s", e.what());
+            _lastToolCalls.clear();
+            _lastAssistantContent = _response;
+            if (_storeChats && !_response.empty()) {
+                addChatMessage(_response.c_str(), "assistant");
+            }
+        }
+    } else {
+        _lastToolCalls.clear();
+        _lastAssistantContent = _response;
+        if (_storeChats && !_response.empty()) {
+            addChatMessage(_response.c_str(), "assistant");
+        }
+    }
+
+    _response.clear();
+    _cacheResponseTokens.clear();
+    _generatedInput = {};
+    _chatSession.reset();
+}
+
+void
 LLMInference::stopCompletion() {
-    if (_storeChats && !_response.empty()) {
-        addChatMessage(_response.c_str(), "assistant");
+    if (!_turnFinalized) {
+        _finishTurn();
     }
     _response.clear();
+    _cacheResponseTokens.clear();
+}
+
+std::string
+LLMInference::getLastToolCallsJson() const {
+    common_json arr = common_json::array();
+    for (const common_chat_tool_call& tc : _lastToolCalls) {
+        arr.push_back(common_json::object({
+            { "id", tc.id },
+            { "name", tc.name },
+            { "arguments", tc.arguments },
+        }));
+    }
+    return arr.dump_safe();
+}
+
+std::string
+LLMInference::getLastAssistantContent() const {
+    return _lastAssistantContent;
 }
 
 LLMInference::~LLMInference() {
-    // free memory held by the message text in messages
-    // (as we had used strdup() to create a malloc'ed copy)
-    for (llama_chat_message &message: _messages) {
-        free(const_cast<char *>(message.role));
-        free(const_cast<char *>(message.content));
+    _chatSession.reset();
+    _chatTemplates.reset();
+    _messages.clear();
+    _tools.clear();
+    if (_sampler) {
+        common_sampler_free(_sampler);
+        _sampler = nullptr;
     }
-    llama_free(_ctx);
-    llama_model_free(_model);
     delete _batch;
-    llama_sampler_free(_sampler);
+    if (_ctx) {
+        llama_free(_ctx);
+        _ctx = nullptr;
+    }
+    if (_model) {
+        llama_model_free(_model);
+        _model = nullptr;
+    }
 }
 
 std::string
 LLMInference::benchModel(int pp, int tg, int pl, int nr) {
     llama_batch_ext* batch  = llama_batch_ext_init(this->_ctx);
-    auto pp_avg = 0.0;
-    auto tg_avg = 0.0;
-    auto pp_std = 0.0;
-    auto tg_std = 0.0;
+    auto             pp_avg = 0.0;
+    auto             tg_avg = 0.0;
+    auto             pp_std = 0.0;
+    auto             tg_std = 0.0;
 
     const uint32_t n_ctx = llama_n_ctx(this->_ctx);
     LOGi("n_ctx = %d", n_ctx);
@@ -422,4 +567,42 @@ LLMInference::benchModel(int pp, int tg, int pl, int nr) {
     result << "| " << model_desc << " | " << model_size << "GiB | " << model_n_params << "B | " << backend << " | tg "
            << tg << " | " << tg_avg << " ± " << tg_std << " |\n";
     return result.str();
+}
+
+// ---------------- Tool Calling --------------------------------------------------
+
+void
+LLMInference::setTools(const char* toolsJson) {
+    if (toolsJson == nullptr || toolsJson[0] == '\0') {
+        _tools.clear();
+        return;
+    }
+    common_json parsed = common_json::parse(toolsJson);
+    if (parsed.is_array() && parsed.empty()) {
+        _tools.clear();
+        return;
+    }
+    _tools = common_chat_tools_parse_oaicompat(parsed);
+    LOGi("Configured %zu tools", _tools.size());
+}
+
+void
+LLMInference::clearTools() {
+    _tools.clear();
+}
+
+bool
+LLMInference::supportsTools() const {
+    if (!_chatTemplates) {
+        return false;
+    }
+    try {
+        // caps (defined in caps.h) indicates if the chat template (i.e. the LLM model) supports
+        // tool calling, tuning reasoning effort and other features.
+        const auto caps = common_chat_templates_get_caps(_chatTemplates.get());
+        return caps.value("supports_tools", false) && caps.value("supports_tool_calls", false);
+    } catch (const std::exception& e) {
+        LOGe("supportsTools() failed: %s", e.what());
+        return false;
+    }
 }

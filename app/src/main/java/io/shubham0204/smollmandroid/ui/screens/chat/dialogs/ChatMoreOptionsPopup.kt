@@ -35,9 +35,11 @@ import compose.icons.FeatherIcons
 import compose.icons.feathericons.Cpu
 import compose.icons.feathericons.Delete
 import compose.icons.feathericons.Folder
+import compose.icons.feathericons.FolderPlus
 import compose.icons.feathericons.Layout
 import compose.icons.feathericons.Package
 import compose.icons.feathericons.Settings
+import compose.icons.feathericons.Tool
 import compose.icons.feathericons.XCircle
 import compose.icons.feathericons.Zap
 import io.shubham0204.smollmandroid.R
@@ -52,8 +54,11 @@ private fun PreviewChatMoreOptionsPopup() {
         chat = dummyChats[0],
         isExpanded = true,
         showRAMUsageLabel = true,
+        workspaceFolderName = null,
+        isToolsEnabled = true,
         onEditChatSettingsClick = {},
         onBenchmarkModelClick = {},
+        onPickWorkspaceFolderClick = {},
         onEvent = {},
     )
 }
@@ -63,8 +68,11 @@ fun ChatMoreOptionsPopup(
     chat: Chat,
     isExpanded: Boolean,
     showRAMUsageLabel: Boolean,
+    workspaceFolderName: String?,
+    isToolsEnabled: Boolean,
     onEditChatSettingsClick: () -> Unit,
     onBenchmarkModelClick: () -> Unit,
+    onPickWorkspaceFolderClick: () -> Unit,
     onEvent: (ChatScreenUIEvent) -> Unit,
 ) {
     DropdownMenu(
@@ -108,6 +116,34 @@ fun ChatMoreOptionsPopup(
             HorizontalDivider(modifier = Modifier.fillMaxWidth())
             Spacer(modifier = Modifier.height(4.dp))
             PopupMenuItem(
+                icon = FeatherIcons.Tool,
+                text = if (isToolsEnabled) "Disable tools" else "Enable tools",
+            ) {
+                onEvent(ChatScreenUIEvent.ChatEvents.ToggleToolsEnabled)
+            }
+            PopupMenuItem(
+                icon = FeatherIcons.FolderPlus,
+                text =
+                    if (workspaceFolderName != null) {
+                        "Workspace: $workspaceFolderName"
+                    } else {
+                        "Attach workspace folder"
+                    },
+                onClick = onPickWorkspaceFolderClick,
+            )
+            if (workspaceFolderName != null) {
+                PopupMenuItem(
+                    icon = FeatherIcons.XCircle,
+                    text = "Detach workspace folder",
+                    isDestructive = true,
+                ) {
+                    onEvent(ChatScreenUIEvent.ChatEvents.SetWorkspaceFolder(null))
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            HorizontalDivider(modifier = Modifier.fillMaxWidth())
+            Spacer(modifier = Modifier.height(4.dp))
+            PopupMenuItem(
                 icon = FeatherIcons.Delete,
                 text = stringResource(R.string.dialog_title_delete_chat),
                 isDestructive = true,
@@ -134,7 +170,7 @@ fun ChatMoreOptionsPopup(
                 icon = FeatherIcons.Cpu,
                 text = stringResource(
                     if (showRAMUsageLabel) R.string.chat_options_hide_ram
-                    else R.string.chat_options_show_ram
+                    else R.string.chat_options_show_ram,
                 ),
             ) {
                 onEvent(ChatScreenUIEvent.DialogEvents.ToggleRAMUsageLabel)
@@ -152,21 +188,21 @@ private fun EventScope.PopupMenuItem(
     icon: ImageVector,
     text: String,
     isDestructive: Boolean = false,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     DropdownMenuItem(
         leadingIcon = {
             Icon(
                 icon,
                 contentDescription = text,
-                tint = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
+                tint = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary,
             )
         },
         text = {
             Text(
                 text,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )
         },
         onClick = {

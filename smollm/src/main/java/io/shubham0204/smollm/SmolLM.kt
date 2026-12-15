@@ -226,6 +226,54 @@ class SmolLM {
     }
 
     /**
+     * Adds a tool result message to the chat history so the LLM can consume the output of a
+     * previously requested tool call.
+     */
+    fun addToolMessage(content: String, toolName: String, toolCallId: String) {
+        verifyHandle()
+        addToolMessage(nativePtr, content, toolName, toolCallId)
+    }
+
+    /**
+     * Configures the list of tools available to the LLM using an OpenAI-compatible JSON array of
+     * tool schemas. Pass `null`, `""`, or `"[]"` to clear tools.
+     */
+    fun setTools(toolsJson: String?) {
+        verifyHandle()
+        setTools(nativePtr, toolsJson)
+    }
+
+    /** Removes all configured tools from the active model session. */
+    fun clearTools() {
+        verifyHandle()
+        clearTools(nativePtr)
+    }
+
+    /** Returns true if the loaded model's Jinja chat template supports tool calling. */
+    fun supportsTools(): Boolean {
+        verifyHandle()
+        return supportsTools(nativePtr)
+    }
+
+    /**
+     * Returns the tool calls parsed from the most recently completed assistant turn as a JSON
+     * array: `[{"id":"...","name":"...","arguments":"..."}]`.
+     */
+    fun getLastToolCallsJson(): String {
+        verifyHandle()
+        return getLastToolCallsJson(nativePtr)
+    }
+
+    /**
+     * Returns the parsed assistant text (excluding raw tool-call markup) from the most recently
+     * completed assistant turn.
+     */
+    fun getLastAssistantContent(): String {
+        verifyHandle()
+        return getLastAssistantContent(nativePtr)
+    }
+
+    /**
      * Clears all stored chat messages and resets the KV cache for the loaded model.
      */
     fun clearMessages() {
@@ -277,6 +325,24 @@ class SmolLM {
     fun getResponseAsFlow(query: String): Flow<String> = flow {
         verifyHandle()
         usedJinjaTemplate = startCompletion(nativePtr, query)
+        try {
+            var piece = completionLoop(nativePtr)
+            while (piece != "[EOG]") {
+                emit(piece)
+                piece = completionLoop(nativePtr)
+            }
+        } finally {
+            stopCompletion(nativePtr)
+        }
+    }
+
+    /**
+     * Generates the next assistant turn from the existing message history without appending a new
+     * user message (for example, right after calling [addToolMessage]).
+     */
+    fun getResponseFromHistoryAsFlow(): Flow<String> = flow {
+        verifyHandle()
+        usedJinjaTemplate = startCompletionFromHistory(nativePtr)
         try {
             var piece = completionLoop(nativePtr)
             while (piece != "[EOG]") {
@@ -356,6 +422,19 @@ class SmolLM {
 
     private external fun addChatMessage(modelPtr: Long, message: String, role: String)
 
+    private external fun addToolMessage(
+        modelPtr: Long,
+        content: String,
+        toolName: String,
+        toolCallId: String,
+    )
+
+    private external fun setTools(modelPtr: Long, toolsJson: String?)
+
+    private external fun clearTools(modelPtr: Long)
+
+    private external fun supportsTools(modelPtr: Long): Boolean
+
     private external fun clearMessages(modelPtr: Long)
 
     private external fun getResponseGenerationSpeed(modelPtr: Long): Float
@@ -368,6 +447,13 @@ class SmolLM {
 
     // Returns true if Jinja template was used, false if legacy fallback was needed.
     private external fun startCompletion(modelPtr: Long, prompt: String): Boolean
+
+    // Starts completion from current message history without appending a user message.
+    private external fun startCompletionFromHistory(modelPtr: Long): Boolean
+
+    private external fun getLastToolCallsJson(modelPtr: Long): String
+
+    private external fun getLastAssistantContent(modelPtr: Long): String
 
     private external fun completionLoop(modelPtr: Long): String
 

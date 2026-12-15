@@ -40,6 +40,51 @@ Java_io_shubham0204_smollm_SmolLM_addChatMessage(JNIEnv* env, jobject thiz, jlon
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_io_shubham0204_smollm_SmolLM_addToolMessage(JNIEnv* env, jobject thiz, jlong modelPtr, jstring content,
+                                                 jstring toolName, jstring toolCallId) {
+    jboolean    isCopy         = true;
+    const char* contentCstr    = env->GetStringUTFChars(content, &isCopy);
+    const char* toolNameCstr   = env->GetStringUTFChars(toolName, &isCopy);
+    const char* toolCallIdCstr = env->GetStringUTFChars(toolCallId, &isCopy);
+    auto*       llmInference   = reinterpret_cast<LLMInference*>(modelPtr);
+    llmInference->addToolMessage(contentCstr, toolNameCstr, toolCallIdCstr);
+    env->ReleaseStringUTFChars(content, contentCstr);
+    env->ReleaseStringUTFChars(toolName, toolNameCstr);
+    env->ReleaseStringUTFChars(toolCallId, toolCallIdCstr);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_io_shubham0204_smollm_SmolLM_setTools(JNIEnv* env, jobject thiz, jlong modelPtr, jstring toolsJson) {
+    auto* llmInference = reinterpret_cast<LLMInference*>(modelPtr);
+    if (toolsJson == nullptr) {
+        llmInference->clearTools();
+        return;
+    }
+    jboolean    isCopy        = true;
+    const char* toolsJsonCstr = env->GetStringUTFChars(toolsJson, &isCopy);
+    try {
+        llmInference->setTools(toolsJsonCstr);
+    } catch (std::exception& error) {
+        env->ReleaseStringUTFChars(toolsJson, toolsJsonCstr);
+        env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), error.what());
+        return;
+    }
+    env->ReleaseStringUTFChars(toolsJson, toolsJsonCstr);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_io_shubham0204_smollm_SmolLM_clearTools(JNIEnv* env, jobject thiz, jlong modelPtr) {
+    auto* llmInference = reinterpret_cast<LLMInference*>(modelPtr);
+    llmInference->clearTools();
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_io_shubham0204_smollm_SmolLM_supportsTools(JNIEnv* env, jobject thiz, jlong modelPtr) {
+    auto* llmInference = reinterpret_cast<LLMInference*>(modelPtr);
+    return llmInference->supportsTools() ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_io_shubham0204_smollm_SmolLM_clearMessages(JNIEnv* env, jobject thiz, jlong modelPtr) {
     auto* llmInference = reinterpret_cast<LLMInference*>(modelPtr);
     llmInference->clearMessages();
@@ -84,6 +129,31 @@ Java_io_shubham0204_smollm_SmolLM_startCompletion(JNIEnv* env, jobject thiz, jlo
     }
     env->ReleaseStringUTFChars(prompt, promptCstr);
     return usedJinja ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_io_shubham0204_smollm_SmolLM_startCompletionFromHistory(JNIEnv* env, jobject thiz, jlong modelPtr) {
+    auto* llmInference = reinterpret_cast<LLMInference*>(modelPtr);
+    try {
+        return llmInference->startCompletionFromHistory() ? JNI_TRUE : JNI_FALSE;
+    } catch (std::exception& error) {
+        env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), error.what());
+        return JNI_TRUE;
+    }
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_io_shubham0204_smollm_SmolLM_getLastToolCallsJson(JNIEnv* env, jobject thiz, jlong modelPtr) {
+    auto*       llmInference = reinterpret_cast<LLMInference*>(modelPtr);
+    std::string result       = llmInference->getLastToolCallsJson();
+    return env->NewStringUTF(result.c_str());
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_io_shubham0204_smollm_SmolLM_getLastAssistantContent(JNIEnv* env, jobject thiz, jlong modelPtr) {
+    auto*       llmInference = reinterpret_cast<LLMInference*>(modelPtr);
+    std::string result       = llmInference->getLastAssistantContent();
+    return env->NewStringUTF(result.c_str());
 }
 
 extern "C" JNIEXPORT jstring JNICALL

@@ -20,6 +20,7 @@ import android.util.Log
 import io.shubham0204.smollm.SmolLM
 import io.shubham0204.smollmandroid.data.AppDB
 import io.shubham0204.smollmandroid.data.Chat
+import io.shubham0204.smollmandroid.llm.tools.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,8 +40,13 @@ import kotlin.time.measureTime
 private const val LOGTAG = "[SmolLMManager-Kt]"
 private val LOGD: (String) -> Unit = { Log.d(LOGTAG, it) }
 
+private const val MAX_TOOL_ITERATIONS = 5
+
 @Single
-class SmolLMManager(private val appDB: AppDB) {
+class SmolLMManager(
+    private val appDB: AppDB,
+    private val toolRegistry: ToolRegistry,
+) {
     private val instance = SmolLM()
 
     // Use ReentrantLock for thread-safe state management without suspending
@@ -106,6 +112,8 @@ class SmolLMManager(private val appDB: AppDB) {
                             }
                         }
 
+                            applyToolsToLoadedInstance()
+
                         withContext(Dispatchers.Main) {
                             isInstanceLoaded.set(true)
                             onSuccess()
@@ -144,6 +152,24 @@ class SmolLMManager(private val appDB: AppDB) {
         }
     }
 
+    fun supportsTools(): Boolean = isInstanceLoaded.get() && instance.supportsTools()
+
+    fun refreshTools() {
+        if (isInstanceLoaded.get()) {
+            applyToolsToLoadedInstance()
+        }
+    }
+
+    private fun applyToolsToLoadedInstance() {
+        if (instance.supportsTools() && toolRegistry.isToolsEnabled()) {
+            val toolsJson = toolRegistry.getActiveToolsJson()
+            instance.setTools(toolsJson)
+            LOGD("Applied tools to model: ${toolRegistry.getActiveTools().map { it.name }}")
+        } else {
+            instance.clearTools()
+        }
+    }
+
     @OptIn(FlowPreview::class)
     fun getResponse(
         query: String,
@@ -152,6 +178,7 @@ class SmolLMManager(private val appDB: AppDB) {
         onSuccess: (SmolLMResponse) -> Unit,
         onCancelled: () -> Unit,
         onError: (Exception) -> Unit,
+        onToolStatusUpdate: (String?) -> Unit = {},
     ) {
         stateLock.withLock {
             // Check if model is loaded
@@ -166,33 +193,77 @@ class SmolLMManager(private val appDB: AppDB) {
             responseGenerationJob = CoroutineScope(Dispatchers.Default).launch {
                 try {
                     isInferenceOn = true
-                    val responseBuilder = StringBuilder()
-                    var lastDispatchedResponse = ""
+                        applyToolsToLoadedInstance()
 
-                    val duration = measureTime {
-                        instance
-                            .getResponseAsFlow(query)
-                            .map { piece ->
-                                responseBuilder.append(piece)
-                                responseBuilder.toString()
-                            }
-                            .sample(50.milliseconds)
-                            .collect { sampledResponse ->
-                                lastDispatchedResponse = sampledResponse
-                                withContext(Dispatchers.Main) {
-                                    onPartialResponseGenerated(sampledResponse)
+                        var finalResponse = ""
+                        val duration = measureTime {
+                            for (iteration in 0 until MAX_TOOL_ITERATIONS) {
+                                val responseBuilder = StringBuilder()
+                                var lastDispatchedResponse = ""
+
+                                val flow =
+                                    if (iteration == 0) {
+                                        instance.getResponseAsFlow(query)
+                                    } else {
+                                        instance.getResponseFromHistoryAsFlow()
+                                    }
+
+                                flow
+                                    .map { piece ->
+                                        responseBuilder.append(piece)
+                                        responseBuilder.toString()
+                                    }
+                                    .sample(50.milliseconds)
+                                    .collect { sampledResponse ->
+                                        lastDispatchedResponse = sampledResponse
+                                        withContext(Dispatchers.Main) {
+                                            onPartialResponseGenerated(sampledResponse)
+                                        }
+                                    }
+
+                                val rawResponse = responseBuilder.toString()
+                                if (
+                                    rawResponse.isNotEmpty() &&
+                                        rawResponse != lastDispatchedResponse
+                                ) {
+                                    withContext(Dispatchers.Main) {
+                                        onPartialResponseGenerated(rawResponse)
+                                    }
                                 }
-                            }
-                    }
 
-                    var response = responseBuilder.toString()
-                    if (response.isNotEmpty() && response != lastDispatchedResponse) {
-                        withContext(Dispatchers.Main) {
-                            onPartialResponseGenerated(response)
+                                val toolCalls =
+                                    if (instance.supportsTools() && toolRegistry.isToolsEnabled()) {
+                                        toolRegistry.parseToolCalls(instance.getLastToolCallsJson())
+                                    } else {
+                                        emptyList()
+                                    }
+
+                                if (toolCalls.isEmpty() || iteration == MAX_TOOL_ITERATIONS - 1) {
+                                    finalResponse =
+                                        instance.getLastAssistantContent().ifBlank { rawResponse }
+                                    break
+                                }
+
+                                for (toolCall in toolCalls) {
+                                    LOGD("Executing tool: ${toolCall.name}(${toolCall.arguments})")
+                                    withContext(Dispatchers.Main) {
+                                        onToolStatusUpdate("Running ${toolCall.name}...")
+                                    }
+                                    val result = toolRegistry.execute(toolCall)
+                                    instance.addToolMessage(result, toolCall.name, toolCall.id)
+                                }
+                                withContext(Dispatchers.Main) {
+                                    onToolStatusUpdate(null)
+                                    onPartialResponseGenerated("")
+                                }
                         }
                     }
 
-                    response = responseTransform(response)
+                        withContext(Dispatchers.Main) {
+                            onToolStatusUpdate(null)
+                        }
+
+                        var response = responseTransform(finalResponse)
 
                     // Thread-safe access to chat
                     val currentChat = stateLock.withLock { chat }
@@ -212,17 +283,19 @@ class SmolLMManager(private val appDB: AppDB) {
                                 contextLengthUsed = instance.getContextLengthUsed(),
                                 usedJinjaTemplate = instance.usedJinjaTemplate,
                                 timeToFirstTokenSecs = instance.getTimeToFirstToken(),
-                            )
+                            ),
                         )
                     }
                 } catch (e: CancellationException) {
                     isInferenceOn = false
                     withContext(Dispatchers.Main) {
+                            onToolStatusUpdate(null)
                         onCancelled()
                     }
                 } catch (e: Exception) {
                     isInferenceOn = false
                     withContext(Dispatchers.Main) {
+                            onToolStatusUpdate(null)
                         onError(e)
                     }
                 }
@@ -241,7 +314,7 @@ class SmolLMManager(private val appDB: AppDB) {
                 BENCH_PROMPT_PROCESSING_TOKENS,
                 BENCH_TOKEN_GENERATION_TOKENS,
                 BENCH_SEQUENCE,
-                BENCH_REPETITION
+                BENCH_REPETITION,
             )
             withContext(Dispatchers.Main) {
                 onResult(result)
