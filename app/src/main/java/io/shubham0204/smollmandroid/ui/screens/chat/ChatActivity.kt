@@ -85,7 +85,7 @@ import io.shubham0204.smollmandroid.ui.preview.dummyLLMModels
 import io.shubham0204.smollmandroid.ui.preview.dummyTasksList
 import io.shubham0204.smollmandroid.ui.screens.chat.dialogs.ChangeFolderDialogUI
 import io.shubham0204.smollmandroid.ui.screens.chat.dialogs.ChatMessageOptionsDialog
-import io.shubham0204.smollmandroid.ui.screens.chat.dialogs.ChatMoreOptionsPopup
+import io.shubham0204.smollmandroid.ui.screens.chat.dialogs.ChatMoreOptionsBottomSheet
 import io.shubham0204.smollmandroid.ui.screens.chat.dialogs.CodeSnippetsListDialog
 import io.shubham0204.smollmandroid.ui.screens.chat.dialogs.FolderOptionsDialog
 import io.shubham0204.smollmandroid.ui.screens.chat.messages.MessagesList
@@ -168,13 +168,13 @@ class ChatActivity : ComponentActivity() {
                         )
                     }
                     composable<EditChatSettingsRoute>(
-                        typeMap = mapOf(typeOf<Chat>() to CustomNavTypes.ChatNavType)
+                        typeMap = mapOf(typeOf<Chat>() to CustomNavTypes.ChatNavType),
                     ) { backStackEntry ->
                         val route: EditChatSettingsRoute = backStackEntry.toRoute()
                         val settings = EditableChatSettings.fromChat(route.chat)
                         val uiState by
                         viewModel.uiState.collectAsStateWithLifecycle(
-                            LocalLifecycleOwner.current
+                            LocalLifecycleOwner.current,
                         )
                         EditChatSettingsScreen(
                             settings,
@@ -185,17 +185,17 @@ class ChatActivity : ComponentActivity() {
                                     ChatScreenUIEvent.ChatEvents.UpdateChatSettings(
                                         editableChatSettings,
                                         route.chat,
-                                    )
+                                    ),
                                 )
                             },
                             onAddSystemPrompt = { name, body ->
                                 viewModel.onEvent(
-                                    ChatScreenUIEvent.SystemPromptEvents.AddSystemPrompt(name, body)
+                                    ChatScreenUIEvent.SystemPromptEvents.AddSystemPrompt(name, body),
                                 )
                             },
                             onDeleteSystemPrompt = { id ->
                                 viewModel.onEvent(
-                                    ChatScreenUIEvent.SystemPromptEvents.DeleteSystemPrompt(id)
+                                    ChatScreenUIEvent.SystemPromptEvents.DeleteSystemPrompt(id),
                                 )
                             },
                             onBackClicked = { navController.navigateUp() },
@@ -205,7 +205,7 @@ class ChatActivity : ComponentActivity() {
                     composable<GlobalChatSettingsRoute> {
                         val uiState by
                         viewModel.uiState.collectAsStateWithLifecycle(
-                            LocalLifecycleOwner.current
+                            LocalLifecycleOwner.current,
                         )
                         GlobalChatSettingsScreen(
                             settings = uiState.globalChatSettings,
@@ -213,18 +213,18 @@ class ChatActivity : ComponentActivity() {
                             onUpdateGlobalSettings = { globalSettings ->
                                 viewModel.onEvent(
                                     ChatScreenUIEvent.ChatEvents.UpdateGlobalChatSettings(
-                                        globalSettings
-                                    )
+                                        globalSettings,
+                                    ),
                                 )
                             },
                             onAddSystemPrompt = { name, body ->
                                 viewModel.onEvent(
-                                    ChatScreenUIEvent.SystemPromptEvents.AddSystemPrompt(name, body)
+                                    ChatScreenUIEvent.SystemPromptEvents.AddSystemPrompt(name, body),
                                 )
                             },
                             onDeleteSystemPrompt = { id ->
                                 viewModel.onEvent(
-                                    ChatScreenUIEvent.SystemPromptEvents.DeleteSystemPrompt(id)
+                                    ChatScreenUIEvent.SystemPromptEvents.DeleteSystemPrompt(id),
                                 )
                             },
                             onBackClicked = { navController.navigateUp() },
@@ -233,13 +233,13 @@ class ChatActivity : ComponentActivity() {
                     composable<ChatRoute> {
                         val uiState by
                         viewModel.uiState.collectAsStateWithLifecycle(
-                            LocalLifecycleOwner.current
+                            LocalLifecycleOwner.current,
                         )
                         ChatActivityScreenUI(
                             uiState,
                             onEditChatParamsClick = { chat, modelContextSize ->
                                 navController.navigate(
-                                    EditChatSettingsRoute(chat, modelContextSize)
+                                    EditChatSettingsRoute(chat, modelContextSize),
                                 )
                             },
                             onBenchmarkModelClick = { navController.navigate(BenchmarkModelRoute) },
@@ -358,10 +358,10 @@ fun ChatActivityScreenUI(
                                     onClick = {
                                         onEvent(
                                             ChatScreenUIEvent.DialogEvents.ToggleMoreOptionsPopup(
-                                                visible = true
-                                            )
+                                                visible = true,
+                                            ),
                                         )
-                                    }
+                                    },
                                 ) {
                                     Icon(
                                         FeatherIcons.MoreVertical,
@@ -369,7 +369,7 @@ fun ChatActivityScreenUI(
                                         tint = MaterialTheme.colorScheme.secondary,
                                     )
                                 }
-                                ChatMoreOptionsPopup(
+                                ChatMoreOptionsBottomSheet(
                                     uiState.chat,
                                     uiState.showMoreOptionsPopup,
                                     uiState.memoryUsage != null,
@@ -391,7 +391,7 @@ fun ChatActivityScreenUI(
                     modifier =
                         Modifier
                             .padding(innerPadding)
-                            .background(MaterialTheme.colorScheme.surface)
+                            .background(MaterialTheme.colorScheme.surface),
                 ) {
                     ScreenUI(uiState, onEvent)
                 }
@@ -402,8 +402,8 @@ fun ChatActivityScreenUI(
                     onDismissRequest = {
                         onEvent(
                             ChatScreenUIEvent.DialogEvents.ToggleSelectModelListDialog(
-                                visible = false
-                            )
+                                visible = false,
+                            ),
                         )
                     },
                     uiState.models,
@@ -422,7 +422,7 @@ fun ChatActivityScreenUI(
                 ChangeFolderDialogUI(
                     onDismissRequest = {
                         onEvent(
-                            ChatScreenUIEvent.DialogEvents.ToggleChangeFolderDialog(visible = false)
+                            ChatScreenUIEvent.DialogEvents.ToggleChangeFolderDialog(visible = false),
                         )
                     },
                     uiState.chat.folderId,
@@ -461,7 +461,7 @@ private fun ColumnScope.ScreenUI(uiState: ChatScreenUIState, onEvent: (ChatScree
         uiState.modelLoadingState,
         uiState.audioTranscriptionUIState,
         uiState.isGeneratingResponse,
-        onEvent
+        onEvent,
     )
 }
 
@@ -513,12 +513,12 @@ private fun TasksListBottomSheet(tasks: ImmutableList<Task>, onEvent: (ChatScree
                 OutlinedButton(
                     onClick = {
                         onEvent(
-                            ChatScreenUIEvent.DialogEvents.ToggleTaskListBottomList(visible = true)
+                            ChatScreenUIEvent.DialogEvents.ToggleTaskListBottomList(visible = true),
                         )
                         Intent(context, ManageTasksActivity::class.java).also {
                             context.startActivity(it)
                         }
-                    }
+                    },
                 ) {
                     MediumLabelText(stringResource(R.string.chat_create_task))
                 }

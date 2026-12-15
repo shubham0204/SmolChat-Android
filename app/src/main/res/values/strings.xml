@@ -77,7 +77,7 @@
     <string name="download_model_hf_search_label">Search for models ...</string>
     <string name="download_model_hf_details_title">Model Details</string>
     <string name="dialog_ctx_usage_title">Context Length Usage</string>
-    <string name="dialog_ctx_usage_text">You have consumed %1$s tokens out of available %2$s tokens.</string>
+    <string name="dialog_ctx_usage_text">%1$s tokens out of %2$s tokens consumed</string>
     <string name="dialog_ctx_usage_close">Close</string>
     <string name="dialog_err_title">An error occurred</string>
     <string name="dialog_err_text">The app is unable to load the model. The error message is: %1$s</string>

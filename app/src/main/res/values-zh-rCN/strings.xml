@@ -86,7 +86,7 @@
     <string name="download_model_hf_search_label">搜索模型...</string>
     <string name="download_model_hf_details_title">模型详情</string>
     <string name="dialog_ctx_usage_title">上下文长度使用情况</string>
-    <string name="dialog_ctx_usage_text">您已使用 %1$s 个令牌，可用令牌总数为 %2$s 个。</string>
+    <string name="dialog_ctx_usage_text">已消耗 %1$s / %2$s 个令牌</string>
     <string name="dialog_ctx_usage_close">关闭</string>
     <string name="dialog_err_title">发生错误</string>
     <string name="dialog_err_text">应用无法加载模型。错误信息为：%1$s</string>

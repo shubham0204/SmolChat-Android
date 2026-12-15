@@ -73,7 +73,7 @@
     <string name="download_model_hf_search_label">Pesquisar modelos...</string>
     <string name="download_model_hf_details_title">Detalhes do Modelo</string>
     <string name="dialog_ctx_usage_title">Utilização do Comprimento do Contexto</string>
-    <string name="dialog_ctx_usage_text">Consumiu %1$s tokens de %2$s tokens disponíveis.</string>
+    <string name="dialog_ctx_usage_text">%1$s tokens de %2$s tokens consumidos</string>
     <string name="dialog_ctx_usage_close">Fechar</string>
     <string name="dialog_err_title">Ocorreu um erro</string>
     <string name="dialog_err_text">A aplicação não consegue carregar o modelo. A mensagem de erro é: %1$s</string>

@@ -141,8 +141,6 @@ sealed class ChatScreenUIEvent {
         data class ToggleTaskListBottomList(val visible: Boolean) : ChatScreenUIEvent()
 
         data object ToggleRAMUsageLabel : ChatScreenUIEvent()
-
-        data class ShowContextLengthUsageDialog(val chat: Chat) : ChatScreenUIEvent()
     }
 }
 
@@ -325,22 +323,6 @@ class ChatScreenViewModel(
                             },
                     )
                 }
-            }
-
-            is ChatScreenUIEvent.DialogEvents.ShowContextLengthUsageDialog -> {
-                createAlertDialog(
-                    dialogTitle = context.getString(R.string.dialog_ctx_usage_title),
-                    dialogText =
-                        context.getString(
-                            R.string.dialog_ctx_usage_text,
-                            event.chat.contextSizeConsumed,
-                            event.chat.contextSize,
-                        ),
-                    dialogPositiveButtonText = context.getString(R.string.dialog_ctx_usage_close),
-                    onPositiveButtonClick = {},
-                    dialogNegativeButtonText = null,
-                    onNegativeButtonClick = null,
-                )
             }
 
             is ChatScreenUIEvent.FolderEvents.UpdateChatFolder -> {
