@@ -16,6 +16,8 @@
 
 package io.shubham0204.smollmandroid.ui.screens.chat.dialogs
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,14 +35,17 @@ import androidx.compose.ui.tooling.preview.Preview
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Cpu
 import compose.icons.feathericons.Delete
+import compose.icons.feathericons.Download
 import compose.icons.feathericons.Folder
 import compose.icons.feathericons.Layout
 import compose.icons.feathericons.Package
 import compose.icons.feathericons.Settings
+import compose.icons.feathericons.Upload
 import compose.icons.feathericons.XCircle
 import compose.icons.feathericons.Zap
 import io.shubham0204.smollmandroid.R
 import io.shubham0204.smollmandroid.data.Chat
+import io.shubham0204.smollmandroid.services.ImportExportChatService
 import io.shubham0204.smollmandroid.ui.preview.dummyChats
 import io.shubham0204.smollmandroid.ui.screens.chat.ChatScreenUIEvent
 
@@ -67,6 +72,19 @@ fun ChatMoreOptionsBottomSheet(
     onBenchmarkModelClick: () -> Unit,
     onEvent: (ChatScreenUIEvent) -> Unit,
 ) {
+    val createFileLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/json"),
+        ) { jsonFileUri ->
+            if (jsonFileUri == null) return@rememberLauncherForActivityResult
+            onEvent(ChatScreenUIEvent.DialogEvents.ExportChat(chat, jsonFileUri))
+        }
+    val openChatJsonFileLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { jsonFileUri ->
+            if (jsonFileUri == null) return@rememberLauncherForActivityResult
+            onEvent(ChatScreenUIEvent.DialogEvents.ImportChat(jsonFileUri))
+        }
+
     if (isExpanded) {
         ModalBottomSheet(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -126,6 +144,21 @@ fun ChatMoreOptionsBottomSheet(
                         ),
                 ) {
                     onEvent(ChatScreenUIEvent.DialogEvents.ToggleRAMUsageLabel)
+                }
+                HorizontalDivider(modifier = Modifier.fillMaxWidth())
+                BottomSheetMenuItem(
+                    icon = FeatherIcons.Download,
+                    text = stringResource(R.string.chat_options_import_chat),
+                ) {
+                    openChatJsonFileLauncher.launch(arrayOf("application/json"))
+                }
+                BottomSheetMenuItem(
+                    icon = FeatherIcons.Upload,
+                    text = stringResource(R.string.chat_options_export_chat),
+                ) {
+                    createFileLauncher.launch(
+                        "${ImportExportChatService.getJsonFileName(chat.name)}.json",
+                    )
                 }
                 HorizontalDivider(modifier = Modifier.fillMaxWidth())
                 BottomSheetMenuItem(
