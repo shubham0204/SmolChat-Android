@@ -27,7 +27,9 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import io.shubham0204.smollmandroid.ui.screens.chat.MessageSegment
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
 
+@Serializable
 @Entity(tableName = "ChatMessage")
 @Stable
 data class ChatMessage(
@@ -35,10 +37,8 @@ data class ChatMessage(
     var chatId: Long = 0,
     var message: String = "",
     var isUserMessage: Boolean = false,
-    @Ignore
-    var renderedMessage: Spanned = "".toSpanned(),
-    @Ignore
-    var renderedSegments: List<MessageSegment> = emptyList(),
+    @Ignore var renderedMessage: Spanned = "".toSpanned(),
+    @Ignore var renderedSegments: List<MessageSegment> = emptyList(),
 )
 
 @Dao
@@ -51,6 +51,8 @@ interface ChatMessageDao {
 
     @Insert
     suspend fun insertMessage(message: ChatMessage)
+
+    @Insert suspend fun insertMessages(message: List<ChatMessage>)
 
     @Query("DELETE FROM ChatMessage WHERE chatId = :chatId")
     suspend fun deleteMessages(chatId: Long)

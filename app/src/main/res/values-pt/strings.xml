@@ -184,4 +184,6 @@
     <string name="onboarding_benchmark_highlight_1">Meça tokens/seg (tok/s) no prompt e na geração</string>
     <string name="onboarding_benchmark_highlight_2">Compare quantizações e configurações de threads</string>
     <string name="onboarding_benchmark_highlight_3">Descarregue o seu primeiro modelo para começar</string>
+    <string name="chat_options_import_chat">Importar Chat</string>
+    <string name="chat_options_export_chat">Exportar Chat</string>
 </resources>

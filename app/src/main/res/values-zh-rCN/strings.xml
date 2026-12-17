@@ -197,4 +197,6 @@
     <string name="onboarding_benchmark_highlight_1">测量提示词处理与生成的 tokens/秒 (tok/s)</string>
     <string name="onboarding_benchmark_highlight_2">对比不同量化精度与线程配置</string>
     <string name="onboarding_benchmark_highlight_3">下载您的第一个模型即可开始</string>
+    <string name="chat_options_import_chat">导入聊天</string>
+    <string name="chat_options_export_chat">导出聊天</string>
 </resources>
