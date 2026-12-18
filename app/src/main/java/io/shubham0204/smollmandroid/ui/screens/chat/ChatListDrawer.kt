@@ -30,7 +30,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -388,24 +387,20 @@ private fun LazyItemScope.ChatListItem(
                 .clickable { onItemClick(chat) }
                 .padding(8.dp)
                 .animateItem()
-                .dragAndDropSource {
-                    detectTapGestures(
-                        onLongPress = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                            startTransfer(
-                                DragAndDropTransferData(
-                                    clipData =
-                                        ClipData.newPlainText(
-                                            "chat_id",
-                                            "chat_id:" + chat.id.toString(),
-                                        ),
-                                    flags = View.DRAG_FLAG_GLOBAL,
+                .dragAndDropSource(
+                    transferData = { _ ->
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        isBeingDragged = true
+                        DragAndDropTransferData(
+                            clipData =
+                                ClipData.newPlainText(
+                                    "chat_id",
+                                    "chat_id:" + chat.id.toString(),
                                 ),
-                            )
-                            isBeingDragged = true
-                        },
-                    )
-                }
+                            flags = View.DRAG_FLAG_GLOBAL,
+                        )
+                    },
+                )
                 .dragAndDropTarget(
                     shouldStartDragAndDrop = { it.mimeTypes().contains("text/plain") },
                     target = dropTarget,
