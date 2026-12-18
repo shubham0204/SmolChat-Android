@@ -57,6 +57,10 @@
 - Allow users to create specific-downstream tasks quickly and use SLMs to generate responses
 - Simple, easy to understand, extensible codebase
 
+## Architecture
+
+![SmolChat Architecture](docs/architecture.png)
+
 ## Setup
 
 1. Clone the repository with its submodule originating from llama.cpp,
