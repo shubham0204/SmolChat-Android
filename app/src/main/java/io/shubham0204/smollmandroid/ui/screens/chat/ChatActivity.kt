@@ -148,6 +148,17 @@ class ChatActivity : ComponentActivity() {
             }
         }
 
+        val processTextChatId =
+            intent?.getLongExtra(
+                io.shubham0204.smollmandroid.ui.screens.process_text.ProcessTextActivity
+                    .EXTRA_CHAT_ID,
+                -1L,
+            ) ?: -1L
+        if (processTextChatId != -1L) {
+            val chat = viewModel.appDB.getChat(processTextChatId)
+            viewModel.onEvent(ChatScreenUIEvent.ChatEvents.SwitchChat(chat))
+        }
+
         setContent {
             val navController = rememberNavController()
             SmolLMAndroidTheme {
