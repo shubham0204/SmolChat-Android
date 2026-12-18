@@ -63,6 +63,21 @@
             android:name=".ui.screens.manage_server.ManageServerActivity"
             android:exported="false"
             android:theme="@style/Theme.SmolLMAndroid" />
+        <activity
+            android:name=".ui.screens.process_text.ProcessTextActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/process_text_activity_label"
+            android:taskAffinity=""
+            android:theme="@style/Theme.SmolLMAndroid.Translucent">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
 
         <service
             android:name=".server.OpenAIServerService"
