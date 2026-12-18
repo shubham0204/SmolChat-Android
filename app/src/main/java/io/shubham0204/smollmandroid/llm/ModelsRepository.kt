@@ -45,14 +45,14 @@ class ModelsRepository(private val context: Context, private val appDB: AppDB) {
         }
     }
 
-    fun getModelFromId(id: Long): LLMModel = appDB.getModel(id)
+    fun getModelFromId(id: Long): LLMModel? = appDB.getModel(id)
 
     fun getAvailableModels(): Flow<List<LLMModel>> = appDB.getModels()
 
     fun getAvailableModelsList(): List<LLMModel> = appDB.getModelsList()
 
     fun deleteModel(id: Long) {
-        appDB.getModel(id).also {
+        appDB.getModel(id)?.also {
             File(it.path).delete()
             appDB.deleteModel(it.id)
         }

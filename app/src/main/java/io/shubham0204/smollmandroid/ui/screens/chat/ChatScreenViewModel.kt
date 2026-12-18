@@ -233,8 +233,9 @@ class ChatScreenViewModel(
      */
     fun loadModel(onComplete: (ModelLoadingState) -> Unit = {}) {
         val chat = _uiState.value.chat
-        val model = modelsRepository.getModelFromId(chat.llmModelId)
-        if (chat.llmModelId == -1L) {
+        val model =
+            if (chat.llmModelId == -1L) null else modelsRepository.getModelFromId(chat.llmModelId)
+        if (model == null) {
             _uiState.update { it.copy(showSelectModelListDialog = true) }
         } else {
             _uiState.update { it.copy(modelLoadingState = ModelLoadingState.IN_PROGRESS) }
@@ -389,20 +390,19 @@ class ChatScreenViewModel(
             is ChatScreenUIEvent.ChatEvents.OnTaskSelected -> {
                 // Using parameters from the `task`
                 // create a `Chat` instance and switch to it
-                modelsRepository.getModelFromId(event.task.modelId).let { model ->
-                    val newTask =
-                        appDB.addChat(
-                            chatName = event.task.name,
-                            chatTemplate = model.chatTemplate,
-                            systemPrompt = event.task.systemPrompt,
-                            llmModelId = event.task.modelId,
-                            isTask = true,
-                        )
-                    switchChat(newTask)
-                    onEvent(
-                        ChatScreenUIEvent.DialogEvents.ToggleTaskListBottomList(visible = false),
+                val model = modelsRepository.getModelFromId(event.task.modelId)
+                val newTask =
+                    appDB.addChat(
+                        chatName = event.task.name,
+                        chatTemplate = model?.chatTemplate ?: "",
+                        systemPrompt = event.task.systemPrompt,
+                        llmModelId = model?.id ?: -1L,
+                        isTask = true,
                     )
-                }
+                switchChat(newTask)
+                onEvent(
+                    ChatScreenUIEvent.DialogEvents.ToggleTaskListBottomList(visible = false),
+                )
             }
 
             is ChatScreenUIEvent.ChatEvents.OnMessageEdited -> {
@@ -624,7 +624,8 @@ class ChatScreenViewModel(
                                     .map { task ->
                                         task.copy(
                                             modelName =
-                                                modelsRepository.getModelFromId(task.modelId).name,
+                                                modelsRepository.getModelFromId(task.modelId)?.name
+                                                    ?: "",
                                         )
                                     }
                                     .toImmutableList(),
@@ -694,7 +695,13 @@ class ChatScreenViewModel(
                                 chat =
                                     uiState.chat.copy(
                                         llmModel =
-                                            modelsRepository.getModelFromId(uiState.chat.llmModelId),
+                                            if (uiState.chat.llmModelId == -1L) {
+                                                null
+                                            } else {
+                                                modelsRepository.getModelFromId(
+                                                    uiState.chat.llmModelId,
+                                                )
+                                            },
                                     ),
                             )
                         }

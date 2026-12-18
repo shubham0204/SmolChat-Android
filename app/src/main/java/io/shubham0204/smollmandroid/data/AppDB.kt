@@ -249,7 +249,8 @@ class AppDB(context: Context, private val sharedPrefStore: SharedPrefStore) {
                 )
         }
 
-    fun getModel(id: Long): LLMModel = runBlocking(Dispatchers.IO) { db.llmModelDao().getModel(id) }
+    fun getModel(id: Long): LLMModel? =
+        runBlocking(Dispatchers.IO) { db.llmModelDao().getModel(id) }
 
     fun getModels(): Flow<List<LLMModel>> =
         runBlocking(Dispatchers.IO) { db.llmModelDao().getAllModels() }

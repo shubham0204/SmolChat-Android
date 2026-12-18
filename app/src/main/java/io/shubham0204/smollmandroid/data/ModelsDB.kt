@@ -45,8 +45,7 @@ interface LLMModelDao {
     @Query("SELECT * FROM LLMModel")
     suspend fun getAllModelsList(): List<LLMModel>
 
-    @Query("SELECT * FROM LLMModel WHERE id = :id")
-    suspend fun getModel(id: Long): LLMModel
+    @Query("SELECT * FROM LLMModel WHERE id = :id") suspend fun getModel(id: Long): LLMModel?
 
     @Insert
     suspend fun insertModels(vararg models: LLMModel)

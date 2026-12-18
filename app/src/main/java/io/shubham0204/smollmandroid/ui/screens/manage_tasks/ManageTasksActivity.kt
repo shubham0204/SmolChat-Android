@@ -82,7 +82,8 @@ class ManageTasksActivity : ComponentActivity() {
                             tasks =
                                 tasks.map {
                                     val modelName =
-                                        viewModel.modelsRepository.getModelFromId(it.modelId).name
+                                        viewModel.modelsRepository.getModelFromId(it.modelId)?.name
+                                            ?: ""
                                     it.copy(modelName = modelName)
                                 },
                             availableModelsList = models,
@@ -104,7 +105,7 @@ private fun PreviewTasksActivityScreenUI() {
     TasksActivityScreenUI(
         tasks = dummyTasksList,
         availableModelsList = dummyLLMModels,
-        getModelFromId = { id -> dummyLLMModels.first { it.id == id } },
+        getModelFromId = { id -> dummyLLMModels.firstOrNull { it.id == id } },
         onUpdateTask = {},
         onAddTask = { _, _, _ -> },
         onDeleteTask = {},
@@ -116,7 +117,7 @@ private fun PreviewTasksActivityScreenUI() {
 private fun TasksActivityScreenUI(
     tasks: List<Task>,
     availableModelsList: List<LLMModel>,
-    getModelFromId: (Long) -> LLMModel,
+    getModelFromId: (Long) -> LLMModel?,
     onAddTask: (String, String, Long) -> Unit,
     onUpdateTask: (Task) -> Unit,
     onDeleteTask: (Long) -> Unit,
@@ -143,14 +144,14 @@ private fun TasksActivityScreenUI(
                         }
                     },
                 )
-            }
+            },
         ) { paddingValues ->
             Column(
                 modifier =
                     Modifier
                         .background(MaterialTheme.colorScheme.surface)
                         .fillMaxSize()
-                        .padding(paddingValues)
+                        .padding(paddingValues),
             ) {
                 Text(
                     text = stringResource(R.string.tasks_manage_tasks_desc),

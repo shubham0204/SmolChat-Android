@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.FocusRequester.Companion.FocusRequesterFactory.component1
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -77,7 +76,7 @@ private fun PreviewEditTaskDialog() {
 @Composable
 fun EditTaskDialog(
     selectedTask: Task,
-    selectedTaskModel: LLMModel,
+    selectedTaskModel: LLMModel?,
     availableModelsList: List<LLMModel>,
     onDismiss: () -> Unit,
     onUpdateTask: (Task) -> Unit,
@@ -145,12 +144,13 @@ fun EditTaskDialog(
 
                 Text(
                     modifier =
-                        Modifier
-                            .fillMaxWidth()
+                        Modifier.fillMaxWidth()
                             .border(width = 1.dp, Color.DarkGray)
                             .clickable { isModelListDialogVisible = true }
                             .padding(8.dp),
-                    text = selectedTaskModel.name,
+                    text =
+                        selectedModel?.name
+                            ?: stringResource(R.string.task_create_task_select_model),
                 )
 
                 if (isModelListDialogVisible) {
@@ -171,17 +171,20 @@ fun EditTaskDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 OutlinedButton(
-                    enabled = taskName.isNotBlank() && systemPrompt.isNotBlank(),
+                    enabled =
+                        taskName.isNotBlank() && systemPrompt.isNotBlank() && selectedModel != null,
                     onClick = {
-                        onUpdateTask(
-                            selectedTask.copy(
-                                name = taskName,
-                                systemPrompt = systemPrompt,
-                                modelId = selectedModel.id,
-                                modelName = selectedModel.name,
+                        selectedModel?.let { model ->
+                            onUpdateTask(
+                                selectedTask.copy(
+                                    name = taskName,
+                                    systemPrompt = systemPrompt,
+                                    modelId = model.id,
+                                    modelName = model.name,
+                                ),
                             )
-                        )
-                        onDismiss()
+                            onDismiss()
+                        }
                     },
                 ) {
                     Icon(FeatherIcons.Check, contentDescription = "Update")
