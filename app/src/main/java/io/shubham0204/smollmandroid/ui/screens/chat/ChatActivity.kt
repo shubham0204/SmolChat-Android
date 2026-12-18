@@ -79,6 +79,7 @@ import io.shubham0204.smollmandroid.ui.components.MediumLabelText
 import io.shubham0204.smollmandroid.ui.components.SelectModelsList
 import io.shubham0204.smollmandroid.ui.components.TasksList
 import io.shubham0204.smollmandroid.ui.components.TextFieldDialog
+import io.shubham0204.smollmandroid.ui.components.noRippleClickable
 import io.shubham0204.smollmandroid.ui.preview.dummyChats
 import io.shubham0204.smollmandroid.ui.preview.dummyFolders
 import io.shubham0204.smollmandroid.ui.preview.dummyLLMModels
@@ -340,6 +341,13 @@ fun ChatActivityScreenUI(
                                         ""
                                     },
                                     style = MaterialTheme.typography.labelSmall,
+                                    modifier =
+                                        Modifier.noRippleClickable {
+                                            onEvent(
+                                                ChatScreenUIEvent.DialogEvents
+                                                    .ToggleSelectModelListDialog(visible = true),
+                                            )
+                                        },
                                 )
                             }
                         },
