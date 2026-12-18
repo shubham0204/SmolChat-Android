@@ -389,9 +389,10 @@ fun ChatActivityScreenUI(
             ) { innerPadding ->
                 Column(
                     modifier =
-                        Modifier
-                            .padding(innerPadding)
-                            .background(MaterialTheme.colorScheme.surface),
+                        Modifier.padding(innerPadding)
+                            .animatedChatGradientBackground(
+                                isGenerating = uiState.isGeneratingResponse,
+                            ),
                 ) {
                     ScreenUI(uiState, onEvent)
                 }

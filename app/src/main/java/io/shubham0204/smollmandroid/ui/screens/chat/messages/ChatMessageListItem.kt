@@ -40,7 +40,7 @@ import io.shubham0204.smollmandroid.ui.screens.chat.MessageSegment
 import io.shubham0204.smollmandroid.ui.screens.chat.dialogs.createChatMessageOptionsDialog
 
 data class ChatMessageProperties(
-    val codeSnippets: List<String>
+    val codeSnippets: List<String>,
 )
 
 fun buildMessageProperties(message: String): ChatMessageProperties {
@@ -72,7 +72,7 @@ fun LazyItemScope.MessageListItem(
             allowEditing,
             onCopyClicked,
             onShareClicked,
-            onMessageEdited
+            onMessageEdited,
         )
     } else {
         LLMMessageListItem(
@@ -83,7 +83,7 @@ fun LazyItemScope.MessageListItem(
             onCodeSnippetCopyClicked,
             responseGenerationSpeed,
             responseGenerationTimeSecs,
-            timeToFirstTokenSecs
+            timeToFirstTokenSecs,
         )
     }
 }
@@ -95,7 +95,7 @@ private fun LazyItemScope.UserMessageListItem(
     allowEditing: Boolean,
     onCopyClicked: () -> Unit,
     onShareClicked: () -> Unit,
-    onMessageEdited: (String) -> Unit
+    onMessageEdited: (String) -> Unit,
 ) {
     val message1 = message
     var isEditing1 = isEditing
@@ -147,7 +147,7 @@ private fun LazyItemScope.UserMessageListItem(
                             onEditClick = { isEditing1 = true },
                             onCopyClick = { onCopyClicked() },
                             onShareClick = { onShareClicked() },
-                            showCopyCodeSnippetOption = false
+                            showCopyCodeSnippetOption = false,
                         )
                     },
                 )
@@ -193,7 +193,7 @@ private fun LazyItemScope.LLMMessageListItem(
     onCodeSnippetCopyClicked: (List<String>) -> Unit,
     responseGenerationSpeed: Float?,
     responseGenerationTimeSecs: Int?,
-    timeToFirstTokenSecs: Float? = null
+    timeToFirstTokenSecs: Float? = null,
 ) {
     val onLongClickOption = {
         val messageProperties = buildMessageProperties(message.message)
@@ -207,7 +207,7 @@ private fun LazyItemScope.LLMMessageListItem(
             onCodeSnippetCopyClick = {
                 onCodeSnippetCopyClicked(messageProperties.codeSnippets)
             },
-            showCopyCodeSnippetOption = messageProperties.codeSnippets.isNotEmpty()
+            showCopyCodeSnippetOption = messageProperties.codeSnippets.isNotEmpty(),
         )
     }
     val segments =
@@ -216,7 +216,7 @@ private fun LazyItemScope.LLMMessageListItem(
         }
     Row(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxWidth(),
     ) {
         Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -224,14 +224,10 @@ private fun LazyItemScope.LLMMessageListItem(
                 when (segment) {
                     is MessageSegment.TextSegment -> {
                         ChatMessageText(
-                            // to make pointerInput work in MarkdownText use disableLinkMovementMethod
+                            // to make pointerInput work in MarkdownText use
+                            // disableLinkMovementMethod
                             // https://github.com/jeziellago/compose-markdown/issues/85#issuecomment-2184040304
-                            modifier =
-                                Modifier
-                                    .padding(4.dp)
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .padding(4.dp)
-                                    .fillMaxSize(),
+                            modifier = Modifier.padding(8.dp).fillMaxSize(),
                             textColor = MaterialTheme.colorScheme.onBackground.toArgb(),
                             textSize = 16f,
                             message = segment.spanned,
@@ -259,7 +255,7 @@ private fun LazyItemScope.LLMMessageListItem(
                                     Modifier
                                         .size(2.dp)
                                         .clip(CircleShape)
-                                        .background(Color.DarkGray)
+                                        .background(Color.DarkGray),
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(text = "TTFT: %.2f s".format(ttft), fontSize = 8.sp)
@@ -272,7 +268,7 @@ private fun LazyItemScope.LLMMessageListItem(
                                 Modifier
                                     .size(2.dp)
                                     .clip(CircleShape)
-                                    .background(Color.DarkGray)
+                                    .background(Color.DarkGray),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(text = "$timeSecs s", fontSize = 8.sp)
