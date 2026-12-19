@@ -47,6 +47,12 @@
     <string name="chat_settings_desc_temp">温度是一个控制大型语言模型 (LLM) 输出的随机性和创造性的参数，较低的温度会产生更具确定性和重点的响应，而较高的温度则会导致更多样化和创造性的输出。</string>
     <string name="chat_settings_desc_ctx_length">大型语言模型 (LLM) 的上下文长度是指它在单个输入或输出序列中可以处理的最大标记数（单词或子词）。更大的上下文需要更多的内存。</string>
     <string name="chat_settings_desc_n_threads">用于推理的 CPU 线程数</string>
+    <string name="chat_settings_label_enable_cpu_inference">启用 CPU 推理</string>
+    <string name="chat_settings_desc_enable_cpu_inference">在 CPU 上运行所有层和运算，不卸载至 Vulkan GPU。</string>
+    <string name="chat_settings_label_n_gpu_layers">GPU 层数 (Vulkan)</string>
+    <string name="chat_settings_desc_n_gpu_layers">要卸载到 Vulkan GPU 的模型层数。使用 0 表示不卸载，使用 -1 表示卸载全部层。</string>
+    <string name="chat_settings_hint_n_gpu_layers">GPU 层数（-1 = 全部）</string>
+    <string name="chat_settings_err_n_gpu_layers">请输入 ≥ -1 的整数</string>
     <string name="chat_settings_label_ctx_size">上下文大小</string>
     <string name="chat_settings_label_temp">温度</string>
     <string name="chat_settings_label_minp">min-p</string>
@@ -129,6 +135,9 @@
     <string name="dialog_invalid_file_text">选择的文件不是有效的 GGUF 文件。</string>
     <string name="chat_options_benchmark_model">基准模型</string>
     <string name="chat_listening">正在听……</string>
+    <string name="title_activity_app_settings">应用设置</string>
+    <string name="chat_options_show_ram">显示内存使用情况</string>
+    <string name="chat_options_hide_ram">隐藏内存使用情况</string>
     <string name="dialog_chat_message_options_copy_snippet">复制代码片段</string>
     <string name="chat_drawer_openai_server">OpenAI 服务器</string>
     <string name="server_screen_title">OpenAI 服务器</string>
@@ -166,6 +175,12 @@
     <string name="server_notification_starting">正在 %1$s 上启动服务器...</string>
     <string name="server_notification_listening">正在监听 %1$s (%2$s)</string>
     <string name="server_notification_overheating">由于 CPU 使用率升高，设备正在过热。</string>
+    <string name="chat_drawer_global_settings">全局聊天设置</string>
+    <string name="global_chat_settings_screen_title">全局聊天设置</string>
+    <string name="global_chat_settings_desc">应用于所有聊天的默认设置，除非被特定聊天的设置覆盖。</string>
+    <string name="global_chat_settings_applied">全局聊天设置已更新。</string>
+    <string name="chat_settings_reset_to_global">重置为全局设置</string>
+    <string name="chat_settings_reset_to_global_toast">已重置为全局设置。点击勾选图标以保存。</string>
     <string name="onboarding_skip">跳过</string>
     <string name="onboarding_back">上一步</string>
     <string name="onboarding_next">下一步</string>
@@ -200,4 +215,11 @@
     <string name="onboarding_benchmark_highlight_3">下载您的第一个模型即可开始</string>
     <string name="chat_options_import_chat">导入聊天</string>
     <string name="chat_options_export_chat">导出聊天</string>
+    <string name="ram_compat_fits_comfortably">内存充裕</string>
+    <string name="ram_compat_tight_fit">内存较紧</string>
+    <string name="ram_compat_likely_oom">可能内存不足</string>
+    <string name="ram_compat_device_summary">可用内存：%1$s / 共 %2$s</string>
+    <string name="ram_compat_est_ram">约需 %1$s 内存</string>
+    <string name="ram_compat_oom_warning">警告：此文件约需 %1$s 内存（权重 + KV 缓存），已超过设备当前可用的 %2$s 内存，可能无法加载或因内存不足而崩溃。\n\n</string>
+    <string name="ram_compat_tight_warning">提示：此文件约需 %1$s 内存，接近设备当前可用的 %2$s 内存。建议关闭后台应用或选择更小的量化版本。\n\n</string>
 </resources>

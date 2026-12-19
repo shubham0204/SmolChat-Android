@@ -200,4 +200,11 @@
     <string name="onboarding_benchmark_highlight_3">Download your first model to get started</string>
     <string name="chat_options_import_chat">Import Chat</string>
     <string name="chat_options_export_chat">Export Chat</string>
+    <string name="ram_compat_fits_comfortably">Fits comfortably</string>
+    <string name="ram_compat_tight_fit">Tight fit</string>
+    <string name="ram_compat_likely_oom">Likely OOM</string>
+    <string name="ram_compat_device_summary">Available RAM: %1$s / %2$s total</string>
+    <string name="ram_compat_est_ram">~%1$s RAM</string>
+    <string name="ram_compat_oom_warning">Warning: This file needs ~%1$s RAM (weights + KV cache), which exceeds your device\'s currently available %2$s RAM. It may fail to load or crash with an out-of-memory error.\n\n</string>
+    <string name="ram_compat_tight_warning">Note: This file needs ~%1$s RAM, which is close to your device\'s available %2$s RAM. Consider closing background apps or using a smaller quantization.\n\n</string>
 </resources>

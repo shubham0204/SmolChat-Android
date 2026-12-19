@@ -32,6 +32,12 @@
     <string name="chat_settings_desc_temp">A Temperatura é um parâmetro que controla a aleatoriedade e a criatividade das saídas LLM, com temperaturas mais baixas a produzir respostas mais determinísticas e focadas, e temperaturas mais altas a levar a saídas mais diversas e criativas.</string>
     <string name="chat_settings_desc_ctx_length">O comprimento do contexto de um grande modelo de linguagem (LLM) refere-se ao número máximo de tokens (palavras ou subpalavras) que ele pode processar numa única sequência de entrada ou saída. Tamanhos de contexto maiores necessitam de mais memória.</string>
     <string name="chat_settings_desc_n_threads">O número de threads de CPU a usar para inferência.</string>
+    <string name="chat_settings_label_enable_cpu_inference">Ativar inferência na CPU</string>
+    <string name="chat_settings_desc_enable_cpu_inference">Executar todas as camadas e operações na CPU sem descarregar para a GPU Vulkan.</string>
+    <string name="chat_settings_label_n_gpu_layers">Camadas na GPU (Vulkan)</string>
+    <string name="chat_settings_desc_n_gpu_layers">Número de camadas do modelo a descarregar para a GPU Vulkan. Use 0 para nenhuma camada ou -1 para todas as camadas.</string>
+    <string name="chat_settings_hint_n_gpu_layers">Camadas na GPU (-1 = todas)</string>
+    <string name="chat_settings_err_n_gpu_layers">Introduza um número inteiro ≥ -1</string>
     <string name="chat_settings_label_ctx_size">Tamanho do Contexto</string>
     <string name="chat_settings_label_temp">Temperatura</string>
     <string name="chat_settings_label_minp">min-p</string>
@@ -116,6 +122,7 @@
     <string name="dialog_invalid_file_text">O ficheiro selecionado não é um ficheiro GGUF válido.</string>
     <string name="chat_options_benchmark_model">Modelo de referência</string>
     <string name="chat_listening">Escuta...</string>
+    <string name="title_activity_app_settings">Definições da Aplicação</string>
     <string name="dialog_chat_message_options_copy_snippet">Copiar trecho de código</string>
     <string name="chat_drawer_openai_server">Servidor OpenAI</string>
     <string name="server_screen_title">Servidor OpenAI</string>
@@ -153,6 +160,12 @@
     <string name="server_notification_starting">A iniciar servidor em %1$s ...</string>
     <string name="server_notification_listening">A escutar em %1$s (%2$s)</string>
     <string name="server_notification_overheating">O dispositivo está a sobreaquecer devido ao aumento da utilização da CPU.</string>
+    <string name="chat_drawer_global_settings">Definições Globais do Chat</string>
+    <string name="global_chat_settings_screen_title">Definições Globais do Chat</string>
+    <string name="global_chat_settings_desc">Definições predefinidas aplicadas a todos os chats, salvo se substituídas por definições específicas do chat.</string>
+    <string name="global_chat_settings_applied">As definições globais do chat foram atualizadas.</string>
+    <string name="chat_settings_reset_to_global">Repor Definições Globais</string>
+    <string name="chat_settings_reset_to_global_toast">Reposto para as definições globais. Toque na marca de verificação para guardar.</string>
     <string name="onboarding_skip">Ignorar</string>
     <string name="onboarding_back">Anterior</string>
     <string name="onboarding_next">Seguinte</string>
@@ -187,4 +200,11 @@
     <string name="onboarding_benchmark_highlight_3">Descarregue o seu primeiro modelo para começar</string>
     <string name="chat_options_import_chat">Importar Chat</string>
     <string name="chat_options_export_chat">Exportar Chat</string>
+    <string name="ram_compat_fits_comfortably">Cabe folgadamente</string>
+    <string name="ram_compat_tight_fit">Ajustado</string>
+    <string name="ram_compat_likely_oom">Provável falta de RAM</string>
+    <string name="ram_compat_device_summary">RAM disponível: %1$s / %2$s total</string>
+    <string name="ram_compat_est_ram">~%1$s RAM</string>
+    <string name="ram_compat_oom_warning">Aviso: Este ficheiro precisa de ~%1$s de RAM (pesos + cache KV), o que excede os %2$s de RAM disponíveis no seu dispositivo. Pode falhar ao carregar ou encerrar por falta de memória.\n\n</string>
+    <string name="ram_compat_tight_warning">Nota: Este ficheiro precisa de ~%1$s de RAM, o que está próximo dos %2$s de RAM disponíveis no seu dispositivo. Considere fechar aplicações em segundo plano ou usar uma quantização menor.\n\n</string>
 </resources>
