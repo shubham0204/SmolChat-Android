@@ -61,8 +61,12 @@
         <activity android:name=".ui.screens.manage_tasks.ManageTasksActivity" />
         <activity
             android:name=".ui.screens.manage_server.ManageServerActivity"
-            android:exported="false"
-            android:theme="@style/Theme.SmolLMAndroid" />
+            android:exported="true"
+            android:theme="@style/Theme.SmolLMAndroid">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".ui.screens.process_text.ProcessTextActivity"
             android:excludeFromRecents="true"
@@ -86,6 +90,20 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Local OpenAI/OpenAPI compatible LLM HTTP inference server" />
+        </service>
+
+        <service
+            android:name=".server.OpenAIServerTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_server_tile"
+            android:label="@string/server_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
         </service>
     </application>
 

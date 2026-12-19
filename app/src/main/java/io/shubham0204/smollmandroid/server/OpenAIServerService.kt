@@ -95,6 +95,7 @@ class OpenAIServerService : Service() {
         when (intent?.action) {
             ACTION_STOP_SERVER -> {
                 serverManager.stopServer()
+                OpenAIServerTileService.requestTileUpdate(this)
                 cancelOverheatingNotification()
                 releaseWakeLock()
                 stopForeground(STOP_FOREGROUND_REMOVE)
@@ -137,6 +138,7 @@ class OpenAIServerService : Service() {
 
                 serviceScope.launch {
                     val result = serverManager.startServer(config)
+                    OpenAIServerTileService.requestTileUpdate(this@OpenAIServerService)
                     if (result.isSuccess) {
                         val modelName =
                             serverManager.state.value.loadedModelName
@@ -162,6 +164,7 @@ class OpenAIServerService : Service() {
 
     override fun onDestroy() {
         serverManager.stopServer()
+        OpenAIServerTileService.requestTileUpdate(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             serverManager.unregisterThermalStatusCallback()
         }
