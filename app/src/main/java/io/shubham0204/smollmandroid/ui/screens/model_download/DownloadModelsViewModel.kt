@@ -43,7 +43,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Single
 import java.io.File
@@ -116,18 +115,19 @@ class DownloadModelsViewModel(
                 _downloadProgress.update { null }
                 hideProgressDialog()
                 Toast.makeText(context, "Download failed: $error", Toast.LENGTH_LONG).show()
-            }
+            },
         )
     }
 
     fun getModels(query: String): Flow<PagingData<HFModelSearch.ModelSearchResult>> =
         hfModelsAPI.getModelsList(query)
 
-    fun checkConnectivity(): Boolean =
-        runBlocking(Dispatchers.IO) {
+    suspend fun checkConnectivity(): Boolean =
+        withContext(Dispatchers.IO) {
+            var connection: HttpURLConnection? = null
             try {
                 val url = URL(HFEndpoints.getHFBaseURL())
-                val connection = url.openConnection() as HttpURLConnection
+                connection = url.openConnection() as HttpURLConnection
                 connection.requestMethod = "GET"
                 connection.connectTimeout = 5000
                 connection.readTimeout = 5000
@@ -135,6 +135,8 @@ class DownloadModelsViewModel(
                 connection.responseCode == 200
             } catch (e: Exception) {
                 false
+            } finally {
+                connection?.disconnect()
             }
         }
 
@@ -153,7 +155,7 @@ class DownloadModelsViewModel(
         if (fileName.isNotEmpty()) {
             setProgressDialogTitle(context.getString(R.string.dialog_progress_copy_model_title))
             setProgressDialogText(
-                context.getString(R.string.dialog_progress_copy_model_text, fileName)
+                context.getString(R.string.dialog_progress_copy_model_text, fileName),
             )
             showProgressDialog()
             CoroutineScope(Dispatchers.IO).launch {

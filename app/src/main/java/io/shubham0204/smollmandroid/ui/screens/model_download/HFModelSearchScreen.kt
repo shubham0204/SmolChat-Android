@@ -19,8 +19,8 @@ package io.shubham0204.smollmandroid.ui.screens.model_download
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,6 +49,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -99,7 +102,7 @@ fun HFModelDownloadScreen(
                 modifier =
                     Modifier
                         .padding(innerPadding)
-                        .background(MaterialTheme.colorScheme.surface)
+                        .background(MaterialTheme.colorScheme.surface),
             ) {
                 var query by rememberSaveable { mutableStateOf("") }
                 TextField(
@@ -126,7 +129,7 @@ fun HFModelDownloadScreen(
                     },
                     keyboardOptions =
                         KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences
+                            capitalization = KeyboardCapitalization.Sentences,
                         ),
                     singleLine = true,
                 )
@@ -143,23 +146,43 @@ private fun ModelList(
     viewModel: DownloadModelsViewModel,
     onModelClick: (String) -> Unit,
 ) {
-    if (!viewModel.checkConnectivity()) {
-        Text("Connection check to huggingface.co failed.")
-    } else {
-        val models = viewModel.getModels(query).collectAsLazyPagingItems()
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(count = models.itemCount) { index ->
-                models[index]?.let { model -> ModelListItem(model, onModelClick = onModelClick) }
+    val isConnected by
+        produceState<Boolean?>(initialValue = null, viewModel) {
+            value = viewModel.checkConnectivity()
+        }
+    when (isConnected) {
+        null -> {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+        false -> {
+            Text(
+                modifier = Modifier.padding(16.dp),
+                text = "Connection check to huggingface.co failed.",
+            )
+        }
+        true -> {
+            val modelsFlow = remember(query) { viewModel.getModels(query) }
+            val models = modelsFlow.collectAsLazyPagingItems()
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(count = models.itemCount) { index ->
+                    models[index]?.let { model ->
+                        ModelListItem(model, onModelClick = onModelClick)
+                    }
+                }
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ModelListItem(model: HFModelSearch.ModelSearchResult, onModelClick: (String) -> Unit) {
     val parts = model.id.split("/")
@@ -172,8 +195,8 @@ private fun ModelListItem(model: HFModelSearch.ModelSearchResult, onModelClick: 
             .clickable { onModelClick(model.id) },
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        ),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -181,39 +204,39 @@ private fun ModelListItem(model: HFModelSearch.ModelSearchResult, onModelClick: 
                     FeatherIcons.User,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = MaterialTheme.colorScheme.primary,
                 )
                 Spacer(modifier = Modifier.size(4.dp))
                 Text(
                     text = modelAuthor,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = modelName,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
             )
             Spacer(modifier = Modifier.height(8.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 model.tags.filter { !listOf("GGUF", "conversational").contains(it) }.take(5)
                     .forEach { tag ->
                         Surface(
                             color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = RoundedCornerShape(4.dp)
+                            shape = RoundedCornerShape(4.dp),
                         ) {
                             Text(
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 text = tag,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
                             )
                         }
                     }
