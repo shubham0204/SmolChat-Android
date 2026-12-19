@@ -207,4 +207,22 @@
     <string name="ram_compat_est_ram">~%1$s RAM</string>
     <string name="ram_compat_oom_warning">Warning: This file needs ~%1$s RAM (weights + KV cache), which exceeds your device\'s currently available %2$s RAM. It may fail to load or crash with an out-of-memory error.\n\n</string>
     <string name="ram_compat_tight_warning">Note: This file needs ~%1$s RAM, which is close to your device\'s available %2$s RAM. Consider closing background apps or using a smaller quantization.\n\n</string>
+    <string name="process_text_activity_label">Ask SmolChat</string>
+    <string name="process_text_sheet_title">Quick Actions</string>
+    <string name="process_text_selected_label">Selected Text</string>
+    <string name="process_text_saved_tasks">Saved Tasks</string>
+    <string name="process_text_quick_actions">Common Actions</string>
+    <string name="process_text_custom_prompt_hint">Custom instruction (e.g. Translate to Spanish)</string>
+    <string name="process_text_run_custom_prompt">Run instruction</string>
+    <string name="process_text_loading_model">Loading model…</string>
+    <string name="process_text_generating">Generating response…</string>
+    <string name="process_text_stop">Stop</string>
+    <string name="process_text_replace">Replace</string>
+    <string name="process_text_open_in_chat">Open in Chat</string>
+    <string name="process_text_back">Back to tasks</string>
+    <string name="process_text_close">Close</string>
+    <string name="process_text_copied">Copied to clipboard</string>
+    <string name="process_text_no_models_title">No models downloaded</string>
+    <string name="process_text_no_models_desc">Download a GGUF model in SmolChat to run quick actions on selected text.</string>
+    <string name="process_text_download_models">Download Models</string>
 </resources>
