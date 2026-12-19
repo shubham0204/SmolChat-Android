@@ -161,6 +161,11 @@
     <string name="server_notification_starting">Starting server on %1$s ...</string>
     <string name="server_notification_listening">Listening on %1$s (%2$s)</string>
     <string name="server_notification_overheating">The device is overheating because of increased CPU usage.</string>
+    <string name="server_tile_label">Local Server</string>
+    <string name="server_tile_running">Running</string>
+    <string name="server_tile_stopped">Stopped</string>
+    <string name="server_tile_loading">Loading…</string>
+    <string name="server_tile_no_models">No models</string>
     <string name="chat_drawer_global_settings">Global Chat Settings</string>
     <string name="global_chat_settings_screen_title">Global Chat Settings</string>
     <string name="global_chat_settings_desc">Default settings applied across all chats unless overridden by chat-specific settings.</string>
