@@ -23,8 +23,11 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.PowerManager.THERMAL_STATUS_SEVERE
+import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import io.shubham0204.smollmandroid.R
 import io.shubham0204.smollmandroid.ui.screens.manage_server.ManageServerActivity
@@ -40,8 +43,48 @@ class OpenAIServerService : Service() {
     private val serverManager: OpenAIServerManager by inject()
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var wakeLock: PowerManager.WakeLock? = null
+    private val notificationManager by lazy {
+        getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+    }
+    private var isOverheatingNotificationShown = false
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    companion object {
+        const val CHANNEL_ID = "smolchat_openai_server_channel"
+        const val NOTIFICATION_ID = 4001
+        const val OVERHEATING_NOTIFICATION_ID = 4002
+
+        const val ACTION_START_SERVER = "io.shubham0204.smollmandroid.action.START_OPENAI_SERVER"
+        const val ACTION_STOP_SERVER = "io.shubham0204.smollmandroid.action.STOP_OPENAI_SERVER"
+
+        const val EXTRA_PORT = "extra_port"
+        const val EXTRA_HOST = "extra_host"
+        const val EXTRA_MODEL_ID = "extra_model_id"
+        const val EXTRA_CONTEXT_SIZE = "extra_context_size"
+        const val EXTRA_NUM_THREADS = "extra_num_threads"
+
+        fun start(context: Context, config: ServerConfig) {
+            val intent =
+                Intent(context, OpenAIServerService::class.java).apply {
+                    action = ACTION_START_SERVER
+                    putExtra(EXTRA_PORT, config.port)
+                    putExtra(EXTRA_HOST, config.host)
+                    putExtra(EXTRA_MODEL_ID, config.modelId)
+                    putExtra(EXTRA_CONTEXT_SIZE, config.contextSize)
+                    putExtra(EXTRA_NUM_THREADS, config.numThreads)
+                }
+            context.startForegroundService(intent)
+        }
+
+        fun stop(context: Context) {
+            val intent =
+                Intent(context, OpenAIServerService::class.java).apply {
+                    action = ACTION_STOP_SERVER
+                }
+            context.startService(intent)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -52,6 +95,7 @@ class OpenAIServerService : Service() {
         when (intent?.action) {
             ACTION_STOP_SERVER -> {
                 serverManager.stopServer()
+                cancelOverheatingNotification()
                 releaseWakeLock()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
@@ -81,11 +125,15 @@ class OpenAIServerService : Service() {
                     buildNotification(
                         getString(
                             R.string.server_notification_starting,
-                            endpointUrl
-                        )
+                            endpointUrl,
+                        ),
                     ),
                 )
                 acquireWakeLock()
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    serverManager.registerThermalStatusCallback(::thermalStatusCallback)
+                }
 
                 serviceScope.launch {
                     val result = serverManager.startServer(config)
@@ -97,10 +145,11 @@ class OpenAIServerService : Service() {
                             getString(
                                 R.string.server_notification_listening,
                                 endpointUrl,
-                                modelName
-                            )
+                                modelName,
+                            ),
                         )
                     } else {
+                        cancelOverheatingNotification()
                         releaseWakeLock()
                         stopForeground(STOP_FOREGROUND_REMOVE)
                         stopSelf()
@@ -113,6 +162,10 @@ class OpenAIServerService : Service() {
 
     override fun onDestroy() {
         serverManager.stopServer()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            serverManager.unregisterThermalStatusCallback()
+        }
+        cancelOverheatingNotification()
         releaseWakeLock()
         serviceScope.cancel()
         super.onDestroy()
@@ -120,7 +173,7 @@ class OpenAIServerService : Service() {
 
     private fun acquireWakeLock() {
         if (wakeLock?.isHeld == true) return
-        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val powerManager = getSystemService(POWER_SERVICE) as PowerManager
         wakeLock = powerManager.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
             "SmolChat::OpenAIServerWakeLock",
@@ -147,16 +200,17 @@ class OpenAIServerService : Service() {
         ).apply {
             description = getString(R.string.server_notification_channel_desc)
         }
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(channel)
+        notificationManager.createNotificationChannel(channel)
     }
 
     private fun updateNotification(contentText: String) {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.notify(NOTIFICATION_ID, buildNotification(contentText))
+        notificationManager.notify(NOTIFICATION_ID, buildNotification(contentText))
     }
 
-    private fun buildNotification(contentText: String): Notification {
+    private fun buildNotification(
+        contentText: String,
+        ongoing: Boolean = true,
+    ): Notification {
         val openAppIntent = Intent(this, ManageServerActivity::class.java)
         val openAppPendingIntent = PendingIntent.getActivity(
             this,
@@ -179,7 +233,8 @@ class OpenAIServerService : Service() {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(getString(R.string.server_notification_channel_name))
             .setContentText(contentText)
-            .setOngoing(true)
+            .setOngoing(ongoing)
+            .setOnlyAlertOnce(true)
             .setContentIntent(openAppPendingIntent)
             .addAction(
                 android.R.drawable.ic_media_pause,
@@ -189,36 +244,25 @@ class OpenAIServerService : Service() {
             .build()
     }
 
-    companion object {
-        const val CHANNEL_ID = "smolchat_openai_server_channel"
-        const val NOTIFICATION_ID = 4001
+    private fun cancelOverheatingNotification() {
+        notificationManager.cancel(OVERHEATING_NOTIFICATION_ID)
+        isOverheatingNotificationShown = false
+    }
 
-        const val ACTION_START_SERVER = "io.shubham0204.smollmandroid.action.START_OPENAI_SERVER"
-        const val ACTION_STOP_SERVER = "io.shubham0204.smollmandroid.action.STOP_OPENAI_SERVER"
-
-        const val EXTRA_PORT = "extra_port"
-        const val EXTRA_HOST = "extra_host"
-        const val EXTRA_MODEL_ID = "extra_model_id"
-        const val EXTRA_CONTEXT_SIZE = "extra_context_size"
-        const val EXTRA_NUM_THREADS = "extra_num_threads"
-
-        fun start(context: Context, config: ServerConfig) {
-            val intent = Intent(context, OpenAIServerService::class.java).apply {
-                action = ACTION_START_SERVER
-                putExtra(EXTRA_PORT, config.port)
-                putExtra(EXTRA_HOST, config.host)
-                putExtra(EXTRA_MODEL_ID, config.modelId)
-                putExtra(EXTRA_CONTEXT_SIZE, config.contextSize)
-                putExtra(EXTRA_NUM_THREADS, config.numThreads)
-            }
-            context.startForegroundService(intent)
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun thermalStatusCallback(thermalStatus: Int) {
+        if (thermalStatus < THERMAL_STATUS_SEVERE) {
+            cancelOverheatingNotification()
+            return
         }
-
-        fun stop(context: Context) {
-            val intent = Intent(context, OpenAIServerService::class.java).apply {
-                action = ACTION_STOP_SERVER
-            }
-            context.startService(intent)
+        if (!isOverheatingNotificationShown) {
+            val notification =
+                buildNotification(
+                    contentText = getString(R.string.server_notification_overheating),
+                    ongoing = false,
+                )
+            notificationManager.notify(OVERHEATING_NOTIFICATION_ID, notification)
+            isOverheatingNotificationShown = true
         }
     }
 }

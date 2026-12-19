@@ -165,6 +165,7 @@
     <string name="server_notification_channel_desc">显示本地 OpenAI/OpenAPI 兼容服务器的运行状态</string>
     <string name="server_notification_starting">正在 %1$s 上启动服务器...</string>
     <string name="server_notification_listening">正在监听 %1$s (%2$s)</string>
+    <string name="server_notification_overheating">由于 CPU 使用率升高，设备正在过热。</string>
     <string name="onboarding_skip">跳过</string>
     <string name="onboarding_back">上一步</string>
     <string name="onboarding_next">下一步</string>

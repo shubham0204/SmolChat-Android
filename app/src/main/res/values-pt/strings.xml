@@ -152,6 +152,7 @@
     <string name="server_notification_channel_desc">Mostra o estado do servidor local compatível com OpenAI/OpenAPI</string>
     <string name="server_notification_starting">A iniciar servidor em %1$s ...</string>
     <string name="server_notification_listening">A escutar em %1$s (%2$s)</string>
+    <string name="server_notification_overheating">O dispositivo está a sobreaquecer devido ao aumento da utilização da CPU.</string>
     <string name="onboarding_skip">Ignorar</string>
     <string name="onboarding_back">Anterior</string>
     <string name="onboarding_next">Seguinte</string>

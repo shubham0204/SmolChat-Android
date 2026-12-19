@@ -16,7 +16,11 @@
 
 package io.shubham0204.smollmandroid.server
 
+import android.content.Context
+import android.os.Build
+import android.os.PowerManager
 import android.util.Log
+import androidx.annotation.RequiresApi
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -92,7 +96,7 @@ data class OpenAIServerState(
 )
 
 @Single
-class OpenAIServerManager(private val appDB: AppDB) {
+class OpenAIServerManager(private val context: Context, private val appDB: AppDB) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val inferenceMutex = Mutex()
     private val smolLM = SmolLM()
@@ -101,6 +105,8 @@ class OpenAIServerManager(private val appDB: AppDB) {
     private var ktorServer:
             EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>? =
         null
+    private var thermalStatusListener: Any? = null
+    private val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
 
     private val jsonFormat = Json {
         ignoreUnknownKeys = true
@@ -270,7 +276,7 @@ class OpenAIServerManager(private val appDB: AppDB) {
                     call.respond(
                         HttpStatusCode.BadRequest,
                         OpenAIErrorResponse(
-                            OpenAIErrorDetail(message = "Invalid request body: ${e.message}")
+                            OpenAIErrorDetail(message = "Invalid request body: ${e.message}"),
                         ),
                     )
                     return@post
@@ -286,7 +292,7 @@ class OpenAIServerManager(private val appDB: AppDB) {
                 call.respond(
                     HttpStatusCode.BadRequest,
                     OpenAIErrorResponse(
-                        OpenAIErrorDetail(message = "'messages' array must not be empty")
+                        OpenAIErrorDetail(message = "'messages' array must not be empty"),
                     ),
                 )
                 return@post
@@ -309,7 +315,7 @@ class OpenAIServerManager(private val appDB: AppDB) {
                                 OpenAIErrorDetail(
                                     message = e.message ?: "Failed to load model",
                                     type = "server_error",
-                                )
+                                ),
                             ),
                         )
                         return@withLock
@@ -352,7 +358,7 @@ class OpenAIServerManager(private val appDB: AppDB) {
                                                 index = 0,
                                                 delta = ChatDeltaPayload(role = "assistant"),
                                                 finishReason = null,
-                                            )
+                                            ),
                                         ),
                                 )
                             write("data: ${jsonFormat.encodeToString(initialChunk)}\n\n")
@@ -375,15 +381,15 @@ class OpenAIServerManager(private val appDB: AppDB) {
                                                             delta =
                                                                 ChatDeltaPayload(content = piece),
                                                             finishReason = null,
-                                                        )
+                                                        ),
                                                     ),
                                             )
                                         write(
                                             "data: ${
                                                 jsonFormat.encodeToString(
-                                                    chunk
+                                                    chunk,
                                                 )
-                                            }\n\n"
+                                            }\n\n",
                                         )
                                         flush()
                                     }
@@ -408,7 +414,7 @@ class OpenAIServerManager(private val appDB: AppDB) {
                                                 index = 0,
                                                 delta = ChatDeltaPayload(),
                                                 finishReason = finishReason,
-                                            )
+                                            ),
                                         ),
                                 )
                             write("data: ${jsonFormat.encodeToString(stopChunk)}\n\n")
@@ -423,7 +429,7 @@ class OpenAIServerManager(private val appDB: AppDB) {
                                 200,
                                 "stream=true, tokens=$generatedTokens, %.1f tok/s, ttft=%.2fs".format(
                                     speed,
-                                    ttft
+                                    ttft,
                                 ),
                             )
                         } catch (e: Exception) {
@@ -474,7 +480,7 @@ class OpenAIServerManager(private val appDB: AppDB) {
                                                     content = responseBuilder.toString(),
                                                 ),
                                             finishReason = finishReason,
-                                        )
+                                        ),
                                     ),
                                 usage =
                                     CompletionUsage(
@@ -504,7 +510,7 @@ class OpenAIServerManager(private val appDB: AppDB) {
                                 OpenAIErrorDetail(
                                     message = e.message ?: "Inference failed",
                                     type = "server_error",
-                                )
+                                ),
                             ),
                         )
                     }
@@ -550,7 +556,7 @@ class OpenAIServerManager(private val appDB: AppDB) {
         val models = appDB.getModelsList()
         if (models.isEmpty()) {
             throw IllegalStateException(
-                "No GGUF models are downloaded in SmolChat. Please download a model first."
+                "No GGUF models are downloaded in SmolChat. Please download a model first.",
             )
         }
 
@@ -621,6 +627,26 @@ class OpenAIServerManager(private val appDB: AppDB) {
             loadedConfig = null
             _state.update { it.copy(isLoadingModel = false, loadedModelName = null) }
             throw e
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    fun registerThermalStatusCallback(callback: (Int) -> Unit) {
+        unregisterThermalStatusCallback()
+        val listener = PowerManager.OnThermalStatusChangedListener { status ->
+            callback(status)
+        }
+        thermalStatusListener = listener
+        powerManager.addThermalStatusListener(listener)
+        callback(powerManager.currentThermalStatus)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    fun unregisterThermalStatusCallback() {
+        val listener = thermalStatusListener as? PowerManager.OnThermalStatusChangedListener
+        if (listener != null) {
+            powerManager.removeThermalStatusListener(listener)
+            thermalStatusListener = null
         }
     }
 
