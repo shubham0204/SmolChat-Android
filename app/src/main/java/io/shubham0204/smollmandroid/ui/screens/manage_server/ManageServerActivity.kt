@@ -150,7 +150,7 @@ fun ManageServerScreen(
     }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
+        ActivityResultContracts.RequestPermission(),
     ) { _ ->
         val newConfig = buildServerConfig(
             base = config,
@@ -166,6 +166,7 @@ fun ManageServerScreen(
     val displayHost = if (selectedHost == "0.0.0.0") serverState.localIpAddress else "127.0.0.1"
     val activePort =
         if (serverState.isRunning) serverState.config.port else (portText.toIntOrNull() ?: 8080)
+    val webChatUrl = "http://$displayHost:$activePort/"
     val baseUrl = "http://$displayHost:$activePort/v1"
     val openApiUrl = "http://$displayHost:$activePort/openapi.json"
     val selectedModel = uiState.availableModels.find { it.id == selectedModelId }
@@ -214,11 +215,11 @@ fun ManageServerScreen(
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                             ContextCompat.checkSelfPermission(
                                 context,
-                                Manifest.permission.POST_NOTIFICATIONS
+                                Manifest.permission.POST_NOTIFICATIONS,
                             ) != PackageManager.PERMISSION_GRANTED
                         ) {
                             notificationPermissionLauncher.launch(
-                                Manifest.permission.POST_NOTIFICATIONS
+                                Manifest.permission.POST_NOTIFICATIONS,
                             )
                         } else {
                             onStartServer(newConfig)
@@ -246,6 +247,7 @@ fun ManageServerScreen(
                 )
 
                 ServerEndpointsCard(
+                    webChatUrl = webChatUrl,
                     baseUrl = baseUrl,
                     openApiUrl = openApiUrl,
                     curlCommand = curlCommand,
@@ -293,7 +295,7 @@ private fun ServerStatusCard(
                 MaterialTheme.colorScheme.primaryContainer
             } else {
                 MaterialTheme.colorScheme.surfaceVariant
-            }
+            },
         ),
     ) {
         Column(
@@ -338,8 +340,8 @@ private fun ServerStatusHeader(serverState: OpenAIServerState) {
                         serverState.isLoadingModel -> MaterialTheme.colorScheme.tertiary
                         serverState.isRunning -> MaterialTheme.colorScheme.primary
                         else -> MaterialTheme.colorScheme.outline
-                    }
-                )
+                    },
+                ),
         )
         Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -508,7 +510,7 @@ private fun ModelSelectorSection(
                     .fillMaxWidth()
                     .clickable(enabled = enabled) {
                         modelDropdownExpanded = true
-                    }
+                    },
             ) {
                 Row(
                     modifier = Modifier
@@ -644,11 +646,13 @@ private fun ServerRuntimeParametersFields(
 
 @Composable
 private fun ServerEndpointsCard(
+    webChatUrl: String,
     baseUrl: String,
     openApiUrl: String,
     curlCommand: String,
     onCopy: (label: String, text: String) -> Unit,
 ) {
+    val webChatLabel = stringResource(R.string.server_endpoint_web_chat_ui)
     val baseUrlLabel = stringResource(R.string.server_endpoint_base_url)
     val openApiLabel = stringResource(R.string.server_endpoint_openapi_spec)
     val curlLabel = stringResource(R.string.server_curl_command_label)
@@ -664,6 +668,11 @@ private fun ServerEndpointsCard(
                 stringResource(R.string.server_endpoints_title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+            )
+            EndpointRow(
+                label = webChatLabel,
+                value = webChatUrl,
+                onCopy = { onCopy(webChatLabel, webChatUrl) },
             )
             EndpointRow(
                 label = baseUrlLabel,
@@ -751,12 +760,12 @@ private fun CurlExampleSection(
                 RoundedCornerShape(8.dp),
             )
             .horizontalScroll(rememberScrollState())
-            .padding(12.dp)
+            .padding(12.dp),
     ) {
         Text(
             text = curlCommand,
             style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = FontFamily.Monospace
+                fontFamily = FontFamily.Monospace,
             ),
         )
     }
@@ -811,12 +820,12 @@ private fun ServerLogItem(log: ServerRequestLog) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .padding(vertical = 4.dp),
     ) {
         Text(
             text = "[${log.timestamp}] ${log.method} ${log.path} (${log.status})",
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = FontFamily.Monospace
+                fontFamily = FontFamily.Monospace,
             ),
             fontWeight = FontWeight.Medium,
         )
@@ -843,7 +852,7 @@ private fun PreviewManageServerScreen() {
                         path = "/v1/chat/completions",
                         status = 200,
                         details = "tokens=42, 18.4 tok/s",
-                    )
+                    ),
                 ),
             ),
             availableModels = dummyLLMModels,

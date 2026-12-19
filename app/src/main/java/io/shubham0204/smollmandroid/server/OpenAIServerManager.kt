@@ -21,10 +21,16 @@ import android.os.Build
 import android.os.PowerManager
 import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.withCharset
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
@@ -36,6 +42,7 @@ import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.request.receive
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
 import io.ktor.server.response.respondTextWriter
 import io.ktor.server.routing.Routing
@@ -43,6 +50,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import io.shubham0204.smollm.SmolLM
+import io.shubham0204.smollmandroid.R
 import io.shubham0204.smollmandroid.data.AppDB
 import io.shubham0204.smollmandroid.data.LLMModel
 import kotlinx.coroutines.CoroutineScope
@@ -107,6 +115,10 @@ class OpenAIServerManager(private val context: Context, private val appDB: AppDB
         null
     private var thermalStatusListener: Any? = null
     private val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+
+    private val webChatHtml: String by lazy {
+        context.assets.open("web_chat.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
+    }
 
     private val jsonFormat = Json {
         ignoreUnknownKeys = true
@@ -182,6 +194,7 @@ class OpenAIServerManager(private val context: Context, private val appDB: AppDB
                             json(jsonFormat)
                         }
                         routing {
+                            webChatRoute()
                             healthRoute()
                             getOpenAPISpec()
                             listModels()
@@ -219,6 +232,91 @@ class OpenAIServerManager(private val context: Context, private val appDB: AppDB
                 Result.failure(e)
             }
         }
+    }
+
+    private fun Routing.webChatRoute() {
+        val serveWebChat: suspend io.ktor.server.routing.RoutingContext.() -> Unit = {
+            appendLog("GET", call.request.local.uri, 200, "SmolChat Web Client")
+            call.respondText(
+                text = webChatHtml,
+                contentType = ContentType.Text.Html.withCharset(Charsets.UTF_8),
+                status = HttpStatusCode.OK,
+            )
+        }
+        get("/", serveWebChat)
+        get("/index.html", serveWebChat)
+        get("/theme.css") {
+            val css = buildMaterialYouThemeCss()
+            call.response.header(HttpHeaders.CacheControl, "no-cache")
+            call.respondText(
+                text = css,
+                contentType = ContentType.Text.CSS.withCharset(Charsets.UTF_8),
+                status = HttpStatusCode.OK,
+            )
+        }
+        get("/fonts/{name}") {
+            val fontEntry =
+                when (call.parameters["name"]) {
+                    "sf-pro-regular.otf" -> R.font.sf_pro_text_regular to ContentType("font", "otf")
+                    "sf-pro-medium.otf" -> R.font.sf_pro_text_medium to ContentType("font", "otf")
+                    "sf-pro-semibold.otf" ->
+                        R.font.sf_pro_text_semibold to ContentType("font", "otf")
+                    "sf-pro-bold.otf" -> R.font.sf_pro_text_bold to ContentType("font", "otf")
+                    "jetbrains-mono.ttf" -> R.font.jetbrains_mono to ContentType("font", "ttf")
+                    else -> null
+                }
+            if (fontEntry == null) {
+                call.respond(HttpStatusCode.NotFound)
+                return@get
+            }
+            val (resId, contentType) = fontEntry
+            val bytes = context.resources.openRawResource(resId).use { it.readBytes() }
+            call.response.header(HttpHeaders.CacheControl, "public, max-age=86400")
+            call.respondBytes(bytes = bytes, contentType = contentType, status = HttpStatusCode.OK)
+        }
+    }
+
+    private fun buildMaterialYouThemeCss(): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return "/* Material You dynamic colors require Android 12+ (using bundled M3 theme) */"
+        }
+        val light = dynamicLightColorScheme(context)
+        val dark = dynamicDarkColorScheme(context)
+        return buildString {
+            appendLine("/* Live Material You Dynamic Color Scheme from device */")
+            appendLine(":root {")
+            appendSchemeVars(light)
+            appendLine("}")
+            appendLine("[data-theme=\"dark\"] {")
+            appendSchemeVars(dark)
+            appendLine("}")
+        }
+    }
+
+    private fun StringBuilder.appendSchemeVars(scheme: ColorScheme) {
+        fun hex(color: Color): String =
+            String.format(Locale.US, "#%06X", 0xFFFFFF and color.toArgb())
+        appendLine("  --md-bg: ${hex(scheme.background)};")
+        appendLine("  --md-on-bg: ${hex(scheme.onBackground)};")
+        appendLine("  --md-surface: ${hex(scheme.surface)};")
+        appendLine("  --md-on-surface: ${hex(scheme.onSurface)};")
+        appendLine("  --md-surface-lowest: ${hex(scheme.surfaceContainerLowest)};")
+        appendLine("  --md-surface-low: ${hex(scheme.surfaceContainerLow)};")
+        appendLine("  --md-surface-container: ${hex(scheme.surfaceContainer)};")
+        appendLine("  --md-surface-high: ${hex(scheme.surfaceContainerHigh)};")
+        appendLine("  --md-surface-highest: ${hex(scheme.surfaceContainerHighest)};")
+        appendLine("  --md-surface-variant: ${hex(scheme.surfaceVariant)};")
+        appendLine("  --md-on-surface-variant: ${hex(scheme.onSurfaceVariant)};")
+        appendLine("  --md-primary: ${hex(scheme.primary)};")
+        appendLine("  --md-on-primary: ${hex(scheme.onPrimary)};")
+        appendLine("  --md-primary-container: ${hex(scheme.primaryContainer)};")
+        appendLine("  --md-on-primary-container: ${hex(scheme.onPrimaryContainer)};")
+        appendLine("  --md-secondary-container: ${hex(scheme.secondaryContainer)};")
+        appendLine("  --md-on-secondary-container: ${hex(scheme.onSecondaryContainer)};")
+        appendLine("  --md-outline: ${hex(scheme.outline)};")
+        appendLine("  --md-outline-variant: ${hex(scheme.outlineVariant)};")
+        appendLine("  --md-error: ${hex(scheme.error)};")
+        appendLine("  --md-on-error: ${hex(scheme.onError)};")
     }
 
     private fun Routing.healthRoute() {

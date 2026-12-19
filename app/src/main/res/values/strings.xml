@@ -147,6 +147,7 @@
     <string name="server_config_cpu_threads">CPU Threads</string>
     <string name="server_config_context_size">Context Size (Tokens)</string>
     <string name="server_endpoints_title">Endpoints</string>
+    <string name="server_endpoint_web_chat_ui">SmolChat Web Client</string>
     <string name="server_endpoint_base_url">OpenAI Base URL</string>
     <string name="server_endpoint_openapi_spec">OpenAPI 3.1 Spec</string>
     <string name="server_curl_example_title">Example cURL Request</string>
