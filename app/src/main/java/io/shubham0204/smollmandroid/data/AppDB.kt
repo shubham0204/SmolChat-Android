@@ -258,7 +258,11 @@ class AppDB(context: Context, private val sharedPrefStore: SharedPrefStore) {
     fun getModelsList(): List<LLMModel> =
         runBlocking(Dispatchers.IO) { db.llmModelDao().getAllModelsList() }
 
-    fun deleteModel(id: Long) = runBlocking(Dispatchers.IO) { db.llmModelDao().deleteModel(id) }
+    fun deleteModel(id: Long) =
+        runBlocking(Dispatchers.IO) {
+            db.llmModelDao().deleteModel(id)
+            db.chatsDao().clearModelId(id)
+        }
 
     // Tasks
 

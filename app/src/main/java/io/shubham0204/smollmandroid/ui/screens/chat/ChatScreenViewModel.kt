@@ -236,7 +236,18 @@ class ChatScreenViewModel(
         val model =
             if (chat.llmModelId == -1L) null else modelsRepository.getModelFromId(chat.llmModelId)
         if (model == null) {
-            _uiState.update { it.copy(showSelectModelListDialog = true) }
+            if (chat.llmModelId != -1L) {
+                val updatedChat = chat.copy(llmModelId = -1L, llmModel = null)
+                appDB.updateChat(updatedChat)
+                _uiState.update {
+                    it.copy(
+                        chat = updatedChat,
+                        showSelectModelListDialog = true,
+                    )
+                }
+            } else {
+                _uiState.update { it.copy(showSelectModelListDialog = true) }
+            }
         } else {
             _uiState.update { it.copy(modelLoadingState = ModelLoadingState.IN_PROGRESS) }
             smolLMManager.load(
@@ -858,8 +869,11 @@ class ChatScreenViewModel(
 
     private fun deleteModel(modelId: Long) {
         modelsRepository.deleteModel(modelId)
-        val newChat = _uiState.value.chat.copy(llmModelId = -1)
-        _uiState.update { it.copy(chat = newChat) }
+        if (_uiState.value.chat.llmModelId == modelId) {
+            unloadModel()
+            val newChat = _uiState.value.chat.copy(llmModelId = -1L, llmModel = null)
+            _uiState.update { it.copy(chat = newChat) }
+        }
     }
 
     /**

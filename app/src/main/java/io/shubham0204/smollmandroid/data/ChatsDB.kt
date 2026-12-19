@@ -135,6 +135,9 @@ interface ChatsDao {
     @Query("UPDATE Chat SET folderId = :newFolderId WHERE folderId = :oldFolderId")
     fun updateFolderIds(oldFolderId: Long, newFolderId: Long)
 
+    @Query("UPDATE Chat SET llmModelId = -1 WHERE llmModelId = :modelId")
+    suspend fun clearModelId(modelId: Long)
+
     @Query("SELECT * FROM Chat WHERE id = :chatId")
     fun getChat(chatId: Long): Chat
 
