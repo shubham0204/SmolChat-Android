@@ -16,7 +16,6 @@
 
 package io.shubham0204.smollmandroid.ui.screens.chat
 
-import CustomNavTypes
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -53,6 +52,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,7 +97,6 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.androidx.viewmodel.ext.android.viewModel
-import kotlin.reflect.typeOf
 
 private const val LOGTAG = "[ChatActivity-Kt]"
 private val LOGD: (String) -> Unit = { Log.d(LOGTAG, it) }
@@ -108,8 +107,7 @@ private object ChatRoute
 @Serializable
 private object BenchmarkModelRoute
 
-@Serializable
-private data class EditChatSettingsRoute(val chat: Chat, val modelContextSize: Int)
+@Serializable private data class EditChatSettingsRoute(val chatId: Long, val modelContextSize: Int)
 
 @Serializable
 private object GlobalChatSettingsRoute
@@ -179,26 +177,30 @@ class ChatActivity : ComponentActivity() {
                             viewModel::onEvent,
                         )
                     }
-                    composable<EditChatSettingsRoute>(
-                        typeMap = mapOf(typeOf<Chat>() to CustomNavTypes.ChatNavType),
-                    ) { backStackEntry ->
+                            composable<EditChatSettingsRoute> { backStackEntry ->
                         val route: EditChatSettingsRoute = backStackEntry.toRoute()
-                        val settings = EditableChatSettings.fromChat(route.chat)
                         val uiState by
                         viewModel.uiState.collectAsStateWithLifecycle(
                             LocalLifecycleOwner.current,
                         )
+                                val chat =
+                                    remember(route.chatId) {
+                                        uiState.chat?.takeIf { it.id == route.chatId }
+                                            ?: viewModel.appDB.getChat(route.chatId)
+                                    }
+                                val settings =
+                                    remember(chat) { EditableChatSettings.fromChat(chat) }
                         EditChatSettingsScreen(
                             settings,
                             route.modelContextSize,
                             uiState.systemPrompts,
                             onUpdateChat = { editableChatSettings ->
-                                viewModel.onEvent(
-                                    ChatScreenUIEvent.ChatEvents.UpdateChatSettings(
-                                        editableChatSettings,
-                                        route.chat,
-                                    ),
-                                )
+                                        viewModel.onEvent(
+                                            ChatScreenUIEvent.ChatEvents.UpdateChatSettings(
+                                                editableChatSettings,
+                                                chat,
+                                            ),
+                                        )
                             },
                             onAddSystemPrompt = { name, body ->
                                 viewModel.onEvent(
@@ -250,9 +252,9 @@ class ChatActivity : ComponentActivity() {
                         ChatActivityScreenUI(
                             uiState,
                             onEditChatParamsClick = { chat, modelContextSize ->
-                                navController.navigate(
-                                    EditChatSettingsRoute(chat, modelContextSize),
-                                )
+                                        navController.navigate(
+                                            EditChatSettingsRoute(chat.id, modelContextSize),
+                                        )
                             },
                             onBenchmarkModelClick = { navController.navigate(BenchmarkModelRoute) },
                             onGlobalSettingsClick = {
