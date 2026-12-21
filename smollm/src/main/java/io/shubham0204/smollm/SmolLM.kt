@@ -213,7 +213,8 @@ class SmolLM {
     /** Adds the system prompt for the LLM */
     fun addSystemPrompt(prompt: String) {
         verifyHandle()
-        addChatMessage(nativePtr, prompt, "system")
+        val resolvedPrompt = SystemPromptVariableResolver.resolveVariables(prompt)
+        addChatMessage(nativePtr, resolvedPrompt, "system")
     }
 
     /**
