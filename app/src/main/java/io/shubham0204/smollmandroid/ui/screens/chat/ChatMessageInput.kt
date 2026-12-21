@@ -1,9 +1,14 @@
 package io.shubham0204.smollmandroid.ui.screens.chat
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,8 +35,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import compose.icons.FeatherIcons
-import compose.icons.feathericons.Mic
-import compose.icons.feathericons.MicOff
 import compose.icons.feathericons.Send
 import compose.icons.feathericons.StopCircle
 import io.shubham0204.smollmandroid.R
@@ -70,89 +73,115 @@ fun MessageInput(
                 )
             }
             AnimatedVisibility(modelLoadingState == ModelLoadingState.SUCCESS) {
-                Row(
+                val textFieldBorderColor by
+                    animateColorAsState(
+                        targetValue =
+                            if (audioTranscriptionUIState.isRecording) {
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.65f)
+                            } else {
+                                Color.Transparent
+                            },
+                        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
+                        label = "asr_textfield_border_color",
+                    )
+
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (audioTranscriptionUIState.isAvailable) {
-                        IconButton(
-                            onClick = {
-                                if (audioTranscriptionUIState.isRecording) {
-                                    onEvent(ChatScreenUIEvent.ChatEvents.StopAudioTranscription)
-                                } else {
-                                    onEvent(ChatScreenUIEvent.ChatEvents.StartAudioTranscription {
-                                        questionText = it
-                                    })
+                        ASRListeningStatusPill(
+                            isRecording = audioTranscriptionUIState.isRecording,
+                            onStopClick = {
+                                onEvent(ChatScreenUIEvent.ChatEvents.StopAudioTranscription)
+                            },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (audioTranscriptionUIState.isAvailable) {
+                            ASRVoiceControls(
+                                isRecording = audioTranscriptionUIState.isRecording,
+                                onClick = {
+                                    if (audioTranscriptionUIState.isRecording) {
+                                        onEvent(ChatScreenUIEvent.ChatEvents.StopAudioTranscription)
+                                    } else {
+                                        onEvent(
+                                            ChatScreenUIEvent.ChatEvents.StartAudioTranscription {
+                                                questionText = it
+                                            },
+                                        )
+                                    }
+                                },
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                        }
+                        TextField(
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .weight(1f)
+                                    .border(
+                                        width = 1.5.dp,
+                                        color = textFieldBorderColor,
+                                        shape = RoundedCornerShape(16.dp),
+                                    ),
+                            value = questionText,
+                            onValueChange = { questionText = it },
+                            shape = RoundedCornerShape(16.dp),
+                            colors =
+                                TextFieldDefaults.colors(
+                                    disabledTextColor = Color.Transparent,
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent,
+                                    disabledIndicatorColor = Color.Transparent,
+                                ),
+                            placeholder = {
+                                Text(
+                                    text =
+                                        if (audioTranscriptionUIState.isRecording) {
+                                            stringResource(R.string.chat_listening)
+                                        } else {
+                                            stringResource(R.string.chat_ask_question)
+                                        },
+                                )
+                            },
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        if (isGeneratingResponse) {
+                            Box(contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator()
+                                IconButton(
+                                    onClick = {
+                                        onEvent(ChatScreenUIEvent.ChatEvents.StopGeneration)
+                                    },
+                                ) {
+                                    Icon(FeatherIcons.StopCircle, contentDescription = "Stop")
                                 }
                             }
-                        ) {
-                            if (audioTranscriptionUIState.isRecording) {
-                                Icon(
-                                    FeatherIcons.MicOff,
-                                    contentDescription = "Stop Audio Transcription"
-                                )
-                            } else {
-                                Icon(
-                                    FeatherIcons.Mic,
-                                    contentDescription = "Start Audio Transcription"
-                                )
-                            }
-                        }
-                    }
-                    TextField(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        value = questionText,
-                        onValueChange = { questionText = it },
-                        shape = RoundedCornerShape(16.dp),
-                        colors =
-                            TextFieldDefaults.colors(
-                                disabledTextColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent,
-                                disabledIndicatorColor = Color.Transparent,
-                            ),
-                        placeholder = {
-                            Text(
-                                text =
-                                    if (audioTranscriptionUIState.isRecording) {
-                                        stringResource(R.string.chat_listening)
-                                    } else {
-                                        stringResource(R.string.chat_ask_question)
-                                    }
-                            )
-                        }
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    if (isGeneratingResponse) {
-                        Box(contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
+                        } else {
                             IconButton(
-                                onClick = { onEvent(ChatScreenUIEvent.ChatEvents.StopGeneration) }
+                                enabled = questionText.isNotEmpty(),
+                                modifier =
+                                    Modifier.background(
+                                        MaterialTheme.colorScheme.primaryContainer,
+                                        CircleShape,
+                                    ),
+                                onClick = {
+                                    keyboardController?.hide()
+                                    onEvent(
+                                        ChatScreenUIEvent.ChatEvents.SendUserQuery(questionText),
+                                    )
+                                    questionText = ""
+                                },
                             ) {
-                                Icon(FeatherIcons.StopCircle, contentDescription = "Stop")
+                                Icon(
+                                    imageVector = FeatherIcons.Send,
+                                    contentDescription = "Send text",
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
                             }
-                        }
-                    } else {
-                        IconButton(
-                            enabled = questionText.isNotEmpty(),
-                            modifier =
-                                Modifier.background(
-                                    MaterialTheme.colorScheme.primaryContainer,
-                                    CircleShape,
-                                ),
-                            onClick = {
-                                keyboardController?.hide()
-                                onEvent(ChatScreenUIEvent.ChatEvents.SendUserQuery(questionText))
-                                questionText = ""
-                            },
-                        ) {
-                            Icon(
-                                imageVector = FeatherIcons.Send,
-                                contentDescription = "Send text",
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
                         }
                     }
                 }
