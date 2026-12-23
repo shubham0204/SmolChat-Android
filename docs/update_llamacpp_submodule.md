@@ -6,8 +6,8 @@ To update the `llama.cpp` submodule, follow these steps:
 
 ```bash
 # Start running the following commands from the root of this project
-cd llama.cpp
+cd external/llama.cpp
 git pull origin master
-cd ..
+cd ../..
 git status # Check if the submodule has been updated
 ```
