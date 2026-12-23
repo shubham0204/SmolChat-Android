@@ -6,7 +6,7 @@
     <title>SmolChat — On-Device Inference of SLMs in Android</title>
     <meta
             name="description"
-            content="Run Small Language Models (GGUF) locally on Android with SmolChat, powered by llama.cpp."
+            content="Run GGUF small language models completely offline on Android — with Hugging Face Hub, offline speech-to-text, system-wide Quick Actions, and an OpenAI-compatible LAN server & Web Client."
     />
     <link rel="icon" type="image/png" href="assets/icon.png"/>
     <link rel="stylesheet" href="styles.css"/>
@@ -57,11 +57,42 @@
                 <span class="badge">Open Source · Apache 2.0 · 100% On-Device</span>
                 <h1>Private, On-Device AI Chat for Android</h1>
                 <p>
-                    SmolChat lets you run Small Language Models (SLMs) in GGUF format
-                    directly on your Android device using <code>llama.cpp</code>—no
-                    cloud APIs, no internet required, and full control over prompts
-                    and inference parameters.
+                    Run Small Language Models (GGUF) completely offline on Android
+                    via <code>llama.cpp</code> (CPU &amp; Vulkan GPU)—with Hugging Face
+                    model browsing, offline speech-to-text, system-wide Quick Actions,
+                    and an OpenAI-compatible local server &amp; Web Client.
                 </p>
+                <div class="hero-badges">
+                    <a href="https://github.com/shubham0204/SmolChat-Android/releases/latest"
+                       target="_blank" rel="noopener noreferrer">
+                        <img src="https://img.shields.io/github/v/release/shubham0204/SmolChat-Android?style=flat-square&logo=github&label=Release"
+                             alt="Latest Release"/>
+                    </a>
+                    <a href="https://github.com/shubham0204/SmolChat-Android/releases"
+                       target="_blank" rel="noopener noreferrer">
+                        <img src="https://img.shields.io/github/downloads/shubham0204/SmolChat-Android/total?style=flat-square&logo=github&label=Downloads"
+                             alt="GitHub Downloads"/>
+                    </a>
+                    <a href="https://github.com/shubham0204/SmolChat-Android/actions/workflows/build.yml"
+                       target="_blank" rel="noopener noreferrer">
+                        <img src="https://img.shields.io/github/actions/workflow/status/shubham0204/SmolChat-Android/build.yml?style=flat-square&logo=githubactions&logoColor=white&label=Build"
+                             alt="Build Status"/>
+                    </a>
+                    <a href="https://github.com/shubham0204/SmolChat-Android/blob/main/LICENSE"
+                       target="_blank" rel="noopener noreferrer">
+                        <img src="https://img.shields.io/github/license/shubham0204/SmolChat-Android?style=flat-square&color=blue"
+                             alt="License"/>
+                    </a>
+                    <a href="https://github.com/shubham0204/SmolChat-Android/stargazers"
+                       target="_blank" rel="noopener noreferrer">
+                        <img src="https://img.shields.io/github/stars/shubham0204/SmolChat-Android?style=flat-square&logo=github"
+                             alt="GitHub Stars"/>
+                    </a>
+                    <img src="https://img.shields.io/badge/Android-8.0%2B_(API_26)-3DDC84?style=flat-square&logo=android&logoColor=white"
+                         alt="Android 8.0+ (API 26)"/>
+                    <img src="https://img.shields.io/badge/Inference-CPU_%26_Vulkan_GPU-AC162C?style=flat-square&logo=vulkan&logoColor=white"
+                         alt="CPU and Vulkan GPU"/>
+                </div>
                 <div class="hero-actions">
                     <a
                             class="btn btn-primary"
@@ -131,33 +162,33 @@
 
                 <div class="hero-phone">
                     <img
-                            src="assets/screenshots/1.png"
-                            alt="SmolChat screenshot 1"
+                            src="assets/screenshots/chat-features/chat-interface.png"
+                            alt="SmolChat chat interface with Markdown and syntax highlighting"
                             class="phone-slide slide-1"
                     />
                     <img
-                            src="assets/screenshots/2.png"
-                            alt="SmolChat screenshot 2"
+                            src="assets/screenshots/hf-model-explorer/1.png"
+                            alt="Hugging Face model details and automatic RAM compatibility check"
                             class="phone-slide slide-2"
                     />
                     <img
-                            src="assets/screenshots/3.png"
-                            alt="SmolChat screenshot 3"
+                            src="assets/screenshots/quick-actions/2.png"
+                            alt="System-wide Quick Actions summarizing selected text on-device"
                             class="phone-slide slide-3"
                     />
                     <img
-                            src="assets/screenshots/4.png"
-                            alt="SmolChat screenshot 4"
+                            src="assets/screenshots/chat-features/speech-to-text-1.png"
+                            alt="On-device speech-to-text voice input in chat"
                             class="phone-slide slide-4"
                     />
                     <img
-                            src="assets/screenshots/5.png"
-                            alt="SmolChat screenshot 5"
+                            src="assets/screenshots/web-client/1.png"
+                            alt="OpenAI-compatible local server endpoints on Android"
                             class="phone-slide slide-5"
                     />
                     <img
-                            src="assets/screenshots/6.png"
-                            alt="SmolChat screenshot 6"
+                            src="assets/screenshots/chat-features/benchmarking.png"
+                            alt="Built-in model benchmarking showing prompt and generation speed"
                             class="phone-slide slide-6"
                     />
                 </div>
@@ -185,46 +216,51 @@
             </div>
             <div class="grid-3">
                 <article class="card">
-                    <h3>100% On-Device Execution</h3>
+                    <h3>100% On-Device (CPU &amp; Vulkan)</h3>
                     <p>
                         Runs GGUF models natively via <code>llama.cpp</code> compiled
-                        with the Android NDK. Your prompts and responses stay on your
-                        device.
+                        with the Android NDK, with CPU/Vulkan GPU control,
+                        <code>mmap</code>/<code>mlock</code>, and built-in PP/TG
+                        benchmarking.
                     </p>
                 </article>
                 <article class="card">
-                    <h3>Flexible GGUF Management</h3>
+                    <h3>Hugging Face Model Explorer</h3>
                     <p>
-                        Add, remove, and switch between local GGUF models, or download
-                        models directly inside the app.
+                        Search GGUF repositories directly in-app and inspect
+                        quantizations with automatic device RAM compatibility and OOM
+                        checks before downloading.
                     </p>
                 </article>
                 <article class="card">
-                    <h3>Custom Prompts &amp; Sampling</h3>
+                    <h3>Chat, Markdown &amp; Speech-to-Text</h3>
                     <p>
-                        Configure system prompts, temperature, and <code>min-p</code>
-                        per chat or set global defaults for all new conversations.
+                        Rich Markdown &amp; Prism4j code highlighting, offline
+                        speech-to-text voice input, plus per-chat system prompts,
+                        Jinja templates, <code>min-p</code>, and temperature.
                     </p>
                 </article>
                 <article class="card">
-                    <h3>Downstream Tasks</h3>
+                    <h3>System-Wide Quick Actions</h3>
                     <p>
-                        Create reusable single-turn tasks for quick text generation
-                        without persisting chat history.
+                        Select text in any Android app to summarize, explain, rewrite,
+                        fix grammar, or run custom prompts—then replace, copy, share,
+                        or open in chat.
                     </p>
                 </article>
                 <article class="card">
-                    <h3>Markdown &amp; Syntax Highlighting</h3>
+                    <h3>OpenAI Server &amp; Web Client</h3>
                     <p>
-                        Renders rich Markdown responses with Markwon and Prism4j,
-                        complete with one-tap copy for code blocks.
+                        Host a local OpenAI-compatible <code>/v1</code> API and
+                        OpenAPI 3.1 server on your phone and chat from any desktop
+                        browser over your LAN.
                     </p>
                 </article>
                 <article class="card">
-                    <h3>OpenAI-Compatible Server</h3>
+                    <h3>Quick Settings Tile</h3>
                     <p>
-                        Includes a local HTTP server capable of listing loaded models
-                        and serving OpenAI-compatible LLM inference.
+                        Start or stop SmolChat's Local Server directly from Android's
+                        Quick Settings shade with a single tap from anywhere.
                     </p>
                 </article>
             </div>
@@ -236,52 +272,241 @@
             <div class="section-header">
                 <h2>App Screenshots</h2>
                 <p>
-                    Explore the chat experience, model management, and inference
-                    settings on Android.
+                    Explore SmolChat feature-by-feature—from on-device chat and voice
+                    input to Hugging Face browsing, Quick Actions, and the desktop Web
+                    Client.
                 </p>
             </div>
-            <div class="screenshots-grid">
-                <div class="screenshot-item">
-                    <img
-                            src="assets/screenshots/1.png"
-                            alt="SmolChat screenshot 1"
-                            loading="lazy"
-                    />
+
+            <div class="screenshot-group">
+                <div class="screenshot-group-header">
+                    <h3>Chat, Speech-to-Text &amp; Benchmarking</h3>
+                    <p>
+                        Chat with local GGUF models offline with Markdown code
+                        highlighting, hands-free voice input, fine-grained inference
+                        controls, and built-in benchmarking.
+                    </p>
                 </div>
-                <div class="screenshot-item">
-                    <img
-                            src="assets/screenshots/2.png"
-                            alt="SmolChat screenshot 2"
-                            loading="lazy"
-                    />
+                <div class="screenshots-grid screenshots-grid-3">
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/chat-features/chat-interface.png"
+                                alt="Chat interface with Markdown and syntax-highlighted code blocks"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>Chat Interface</strong>
+                            <span>Markdown &amp; code syntax highlighting</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/chat-features/speech-to-text-1.png"
+                                alt="On-device speech-to-text voice input in chat"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>Speech-to-Text</strong>
+                            <span>Offline voice input with live tok/s &amp; TTFT</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/chat-features/benchmarking.png"
+                                alt="Model benchmarking screen showing PP and TG tokens per second"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>Model Benchmarking</strong>
+                            <span>Measure prompt processing (PP) &amp; generation (TG)</span>
+                        </figcaption>
+                    </figure>
                 </div>
-                <div class="screenshot-item">
-                    <img
-                            src="assets/screenshots/3.png"
-                            alt="SmolChat screenshot 3"
-                            loading="lazy"
-                    />
+
+                <div class="screenshots-grid screenshots-grid-4">
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/chat-features/chat-options.png"
+                                alt="Chat options bottom sheet"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>Chat Options</strong>
+                            <span>Context usage, RAM, import/export</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/chat-features/chat-settings-1.png"
+                                alt="Chat settings for system prompt, chat template, min-p, and temperature"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>Prompt &amp; Sampling</strong>
+                            <span>System prompt, template, min-p, temp</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/chat-features/chat-settings-2.png"
+                                alt="Inference settings for context size, threads, CPU/Vulkan, mmap, and mlock"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>Inference Engine</strong>
+                            <span>Context, threads, Vulkan GPU, mmap/mlock</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/chat-features/speech-to-text-2.png"
+                                alt="Manage offline speech-to-text models"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>STT Model Manager</strong>
+                            <span>Download &amp; switch offline voice models</span>
+                        </figcaption>
+                    </figure>
                 </div>
-                <div class="screenshot-item">
-                    <img
-                            src="assets/screenshots/4.png"
-                            alt="SmolChat screenshot 4"
-                            loading="lazy"
-                    />
+            </div>
+
+            <div class="screenshot-group">
+                <div class="screenshot-group-header">
+                    <h3>Hugging Face Model Explorer</h3>
+                    <p>
+                        Search GGUF repositories directly from Hugging Face and
+                        inspect quantizations with automatic device RAM compatibility
+                        checks before downloading.
+                    </p>
                 </div>
-                <div class="screenshot-item">
-                    <img
-                            src="assets/screenshots/5.png"
-                            alt="SmolChat screenshot 5"
-                            loading="lazy"
-                    />
+                <div class="screenshots-grid screenshots-grid-2">
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/hf-model-explorer/2.png"
+                                alt="Browse and search GGUF models from Hugging Face"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>Browse Hugging Face</strong>
+                            <span>Search GGUF models in-app</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/hf-model-explorer/1.png"
+                                alt="Model details with GGUF file list and RAM compatibility estimates"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>Model Details &amp; RAM Check</strong>
+                            <span>Inspect quantizations with OOM warnings</span>
+                        </figcaption>
+                    </figure>
                 </div>
-                <div class="screenshot-item">
-                    <img
-                            src="assets/screenshots/6.png"
-                            alt="SmolChat screenshot 6"
-                            loading="lazy"
-                    />
+            </div>
+
+            <div class="screenshot-group">
+                <div class="screenshot-group-header">
+                    <h3>System-Wide Quick Actions</h3>
+                    <p>
+                        Select text in any Android app to summarize, explain, rewrite,
+                        fix grammar, or run custom instructions on-device—then
+                        replace, copy, share, or continue in chat.
+                    </p>
+                </div>
+                <div class="screenshots-grid screenshots-grid-2">
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/quick-actions/1.png"
+                                alt="Quick Actions bottom sheet over selected text"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>Trigger from Any App</strong>
+                            <span>Common actions or custom prompts</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/quick-actions/2.png"
+                                alt="Quick Actions generated summary with replace, copy, share, and open in chat buttons"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>Instant On-Device Results</strong>
+                            <span>Replace, copy, share, or open in chat</span>
+                        </figcaption>
+                    </figure>
+                </div>
+            </div>
+
+            <div class="screenshot-group">
+                <div class="screenshot-group-header">
+                    <h3>OpenAI-Compatible Local Server &amp; Web Client</h3>
+                    <p>
+                        Host a local OpenAI-compatible API server on your phone and
+                        chat with your on-device models from any desktop browser over
+                        your local network.
+                    </p>
+                </div>
+                <div class="screenshots-grid screenshots-grid-web">
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/web-client/1.png"
+                                alt="OpenAI Server settings and endpoints on Android"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>Local OpenAI Server</strong>
+                            <span>LAN/Localhost endpoints, OpenAPI 3.1 &amp; cURL</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="screenshot-card screenshot-card-wide">
+                        <img
+                                src="assets/screenshots/web-client/2.png"
+                                alt="SmolChat Web Client running in a desktop browser"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>SmolChat Web Client</strong>
+                            <span>Use your phone's local LLM from a desktop browser</span>
+                        </figcaption>
+                    </figure>
+                </div>
+            </div>
+
+            <div class="screenshot-group">
+                <div class="screenshot-group-header">
+                    <h3>Quick Settings Tile</h3>
+                    <p>
+                        Start or stop SmolChat's Local Server directly from the
+                        Android Quick Settings shade with a single tap.
+                    </p>
+                </div>
+                <div class="screenshots-grid screenshots-grid-2">
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/quick-settings-tile/1.png"
+                                alt="Adding the SmolChat Local Server tile in Android Quick Settings"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>Add Quick Settings Tile</strong>
+                            <span>Available in Android's Quick Settings editor</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="screenshot-card">
+                        <img
+                                src="assets/screenshots/quick-settings-tile/2.png"
+                                alt="SmolChat Local Server tile in the Quick Settings panel"
+                                loading="lazy"
+                        />
+                        <figcaption>
+                            <strong>One-Tap Server Toggle</strong>
+                            <span>Control the local server from anywhere</span>
+                        </figcaption>
+                    </figure>
                 </div>
             </div>
         </div>
