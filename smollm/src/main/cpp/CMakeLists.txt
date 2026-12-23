@@ -1,6 +1,12 @@
 cmake_minimum_required(VERSION 3.22.1)
 project("smollm")
 
+# ggml-vulkan has 64-bit size_t assumptions that fail to compile on 32-bit ABIs.
+if (GGML_VULKAN AND NOT (ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "x86_64"))
+    message(STATUS "Disabling GGML_VULKAN for 32-bit ABI: ${ANDROID_ABI}")
+    set(GGML_VULKAN OFF CACHE BOOL "Disable Vulkan on 32-bit ABIs" FORCE)
+endif ()
+
 add_subdirectory(../../../../external/llama.cpp llama.cpp)
 add_subdirectory(../../../../external/cpu_features cpu_features)
 
