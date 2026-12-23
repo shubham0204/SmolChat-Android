@@ -1,8 +1,5 @@
 import java.net.URI
 
-include(":smolvectordb")
-
-
 pluginManagement {
     repositories {
         google {
@@ -15,9 +12,6 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
     }
-}
-plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
@@ -33,3 +27,5 @@ rootProject.name = "SmolChat Android"
 include(":app")
 include(":smollm")
 include(":hf-model-hub-api")
+
+include(":smolvectordb")
